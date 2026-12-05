@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% comment %}Login and sign-up: the form card next to a short panel on what ShelfCheck does.{% endcomment %}
+
+{% block content %}
+<div class="mx-auto grid max-w-4xl gap-6 md:grid-cols-2">
+  <div class="card bg-base-100 shadow-sm">
+    <div class="card-body">
+      {% block form %}{% endblock %}
+    </div>
+  </div>
+  <div class="card border border-base-300 bg-base-300/40">
+    <div class="card-body justify-center">
+      <h2 class="mb-2 text-xl font-bold">Collect smarter with ShelfCheck</h2>
+      {% include "_features.html" %}
+    </div>
+  </div>
+</div>
+{% endblock %}

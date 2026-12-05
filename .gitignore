@@ -4,3 +4,5 @@ db.sqlite3
 media/
 __pycache__/
 .claude/settings.local.json
+.django_tailwind_cli/
+assets/css/tailwind.css

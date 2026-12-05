@@ -1,0 +1,76 @@
+# Manual Verification Log
+
+Browser checks run by hand at the end of each phase, what I saw, and what changed because of them.
+The checks come from each phase's "Browser checks" list in `plans/shelfcheck.md`.
+
+## Phase 1: Foundation: accounts, layout, and catalog admin (2026-12-05)
+
+### Checks
+
+| # | Check | Result | What I saw |
+|---|---|---|---|
+| 1 | Open `/`: styling, navbar, and logo load from local files with no CDN | Pass | Styling loaded, and no requests went to a CDN. |
+| 2 | Register, log out, and log back in | Pass | All three work. Log out is a button (POST). |
+| 3 | Run `seed_demo` twice, then check the admin for duplicates | Pass | 8 stores and 5 figures, with no duplicates. |
+| 4 | Clear a Japan store's shipping and save | Pass | Doorzo won't save without shipping. A US store saves without fees. |
+| 5 | Upload a figure photo and open it from the admin | Pass | The upload works, and a fake image (a non-image file) is rejected. |
+| 6 | Archive a series with "Archive selected" | Pass | The action sets the archived flag. |
+| 7 | Open `/admin/` as a logged-in user who isn't staff | Pass | The user is blocked and sent to the admin login. |
+| 8 | Percent fields (found while testing the admin) | **Fail → fixed** | See "Bug: percent fields" below. |
+| 9 | Look and readability of the collector pages | **Changed** | See "UI changes" below. |
+
+### Bug: percent fields
+
+**What I saw.** The import rate and the store's proxy percent took fractions, so 0.125 meant 12.5%.
+But the field was called "percent" and the list page showed `12.50%`, so I typed `12.5` expecting
+12.5%. It saved with no error, and the rate became `1250.00%`. That would make every Japan estimate
+far too high, and nobody would notice.
+
+**What we changed.**
+- Both fields are now typed and stored as normal percents: `12.5` means 12.5%. They're labeled
+  "import rate (%)" and "proxy fee (%)", with help text saying the same.
+- Both are limited to 0–100, so `150` (or any typo over 100%) is rejected with "Enter a percent
+  from 0 to 100."
+- Both are stored with two decimals, so the edit box (`12.50`) and the list column (`12.50%`) show
+  the same number.
+- The cost math converts with `ImportRate.fraction` and `Store.proxy_fraction` (12.5 → 0.125),
+  so Phase 4's BR1 formulas stay the same.
+- Migration `catalog/0002_percent_fields` converts saved rows: a fraction like 0.125 becomes
+  12.50. A saved value over 1 (over 100% under the old meaning) can only be this bug, so it's kept as
+  typed. My `1250%` row became `12.50%`.
+- `seed_demo` now seeds the import rate as `12.5` and runs `full_clean()` on it.
+- Tests: 12.5 entered in the admin means 12.5% (for both fields, checking the list and the edit
+  box), 150 is rejected (for both fields), the seeded rate is 12.5% (0.125 as a fraction), and the
+  migration's conversion rule.
+- PRD: BR1, BR19, the data models, and a new Scope Changes row.
+
+### UI changes
+
+**What I saw.** The cupcake colors felt too bright overall. The username in the welcome card was
+too light to read, and the red error alert on the login page was hard to read. The collector side
+also felt plain compared with the admin.
+
+**What we changed.**
+- The theme is now DaisyUI `night`. Body text is light on a dark background, error alerts are solid
+  red with dark text, and the welcome username is bold in the primary color.
+- Added a `photo-panel` style (white, rounded, padded) for figure photos on dark cards. It first
+  shows up in Phase 2, when the figure cards are built.
+- Navbar: a cube icon next to the ShelfCheck logo text, and the current page highlighted
+  (`menu-active` and `aria-current="page"`).
+- Login and sign-up: the form card sits next to a panel with three points: "Spot marked-up prices",
+  "See the real cost from Japan", and "Track your orders and collection".
+- A simple footer with the app name.
+- Home page: the same three points as small feature cards under the heading.
+- No new libraries or CDN links. The icons are inline SVG.
+- PRD: the UI section and a new Scope Changes row.
+
+### Re-check after the changes
+
+| # | Check | Result | What I saw |
+|---|---|---|---|
+| 10 | Type `12.5` as an import rate and as a proxy percent; the edit box and list both show 12.50 | Pass | The import rate shows `12.50` in the edit box and `12.50%` in the list. (The proxy fee's display is covered by an automated test.) |
+| 11 | Type `150` in either field; it's rejected | Pass | 150 is rejected for both the import rate and the proxy fee. |
+| 12 | Night theme: all text readable, including the welcome username and a failed-login alert | Pass | The night theme looks good: text and alerts are readable, and the username is bold. |
+| 13 | Navbar icon and active page; login/sign-up feature panel; footer; home feature cards | Pass | The side panel on login and sign-up, the navbar icon, the footer, and the home cards all look good. (The active-page highlight is covered by an automated test.) |
+
+Phase 1 confirmed in the browser on 2026-12-05.

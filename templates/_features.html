@@ -1,0 +1,48 @@
+{% comment %}
+The three things ShelfCheck does. Usage:
+  {% include "_features.html" %}                 → a compact list (login and sign-up panel)
+  {% include "_features.html" with cards=True %} → small feature cards (home page)
+{% endcomment %}
+{% if cards %}
+<div class="grid gap-4 md:grid-cols-3">
+  <div class="card bg-base-100 shadow-sm">
+    <div class="card-body">
+      <span class="text-accent">{% include "_icon.html" with name="tag" class="size-8" %}</span>
+      <h2 class="card-title">Spot marked-up prices</h2>
+      <p class="text-base-content/80">See each figure's typical US price and which listings run 25% or more above it.</p>
+    </div>
+  </div>
+  <div class="card bg-base-100 shadow-sm">
+    <div class="card-body">
+      <span class="text-primary">{% include "_icon.html" with name="globe" class="size-8" %}</span>
+      <h2 class="card-title">See the real cost from Japan</h2>
+      <p class="text-base-content/80">Proxy fees, shipping, and import fees added up before you reach checkout.</p>
+    </div>
+  </div>
+  <div class="card bg-base-100 shadow-sm">
+    <div class="card-body">
+      <span class="text-secondary">{% include "_icon.html" with name="truck" class="size-8" %}</span>
+      <h2 class="card-title">Track your orders and collection</h2>
+      <p class="text-base-content/80">Follow preorders from ordered to delivered and keep a record of what you own.</p>
+    </div>
+  </div>
+</div>
+{% else %}
+<ul class="space-y-5">
+  <li class="flex gap-4">
+    <span class="text-accent">{% include "_icon.html" with name="tag" %}</span>
+    <div><p class="font-semibold">Spot marked-up prices</p>
+      <p class="text-sm text-base-content/80">Typical US prices from collector reports, with marked-up listings flagged.</p></div>
+  </li>
+  <li class="flex gap-4">
+    <span class="text-primary">{% include "_icon.html" with name="globe" %}</span>
+    <div><p class="font-semibold">See the real cost from Japan</p>
+      <p class="text-sm text-base-content/80">Proxy fees, shipping, and import fees itemized at a live exchange rate.</p></div>
+  </li>
+  <li class="flex gap-4">
+    <span class="text-secondary">{% include "_icon.html" with name="truck" %}</span>
+    <div><p class="font-semibold">Track your orders and collection</p>
+      <p class="text-sm text-base-content/80">Follow every order to your door, then see it on your shelf.</p></div>
+  </li>
+</ul>
+{% endif %}

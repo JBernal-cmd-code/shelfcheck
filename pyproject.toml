@@ -10,6 +10,7 @@ requires-python = ">=3.13"
 dependencies = [
     "django>=6.1.4",
     "django-htmx>=1.29.0",
+    "django-tailwind-cli>=4.10.1",
     "pillow>=13.0.0",
     "python-dotenv>=1.2.4",
     "requests>=2.34.2",
@@ -19,12 +20,18 @@ dependencies = [
 dev = [
     "pytest>=9.2.0",
     "pytest-django>=4.14.0",
+    "pytest-socket>=0.8.1",
     "ruff>=0.17.6",
 ]
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "config.settings"
 python_files = ["test_*.py", "tests.py"]
+addopts = "--disable-socket"
 [tool.ruff]
 line-length = 100
-exclude = ["migrations"]
+exclude = ["migrations", "*.md"]
+
+[tool.ruff.lint]
+# Django declares admin options and Meta options as plain class-level lists.
+extend-ignore = ["RUF012"]

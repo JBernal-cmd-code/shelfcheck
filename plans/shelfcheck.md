@@ -36,7 +36,7 @@ Durable decisions that apply across all phases:
 - **Navbar rule**: a link or button is added only in the phase that builds its page. Catalog arrives in Phase 2, report actions in 3, Compare costs in 4, My Purchases in 5, and My Collection plus "Log purchase from this estimate" in 6.
 - **Seed command**: `python manage.py seed_demo` lives in the `collection` app, because that is the only app allowed to import from all the others. It is **idempotent**: every row is looked up by a natural key (for example, store name, figure name + series, import-rate effective date, or report figure + store + reporter + date seen) using `get_or_create` / `update_or_create`. Running it twice leaves the same row counts. Each phase extends it. Research data is labeled as real or fabricated.
 - **Testing**: pytest + pytest-django, with pytest-socket set to block all network access. Each phase writes the business-rule tests (TDD) and the **access-rule tests for the pages it adds**. Every phase ends with these passing: the test suite, `ruff check`, and `ruff format --check`.
-- **UI**: Tailwind + DaisyUI through django-tailwind-cli, with the `cupcake` theme (`winter` as the fallback). Everything is served locally, including htmx (from django-htmx). No CDN.
+- **UI**: Tailwind + DaisyUI through django-tailwind-cli, with the `night` theme (changed from `cupcake` after the Phase 1 browser check; see the PRD Scope Changes). Everything is served locally, including htmx (from django-htmx). No CDN.
 
 ---
 
@@ -251,7 +251,7 @@ Extend `seed_demo` with a store that has enough over-estimate purchases to trigg
 
 Write a README covering what ShelfCheck is, setup (`uv sync`, migrate, Tailwind build, `createsuperuser`, `seed_demo`, the rate fetch command, runserver), how to run the tests and Ruff, the demo accounts, and a short demo walkthrough of the five main workflows. Review the full access-rule table from the PRD against the tests and fill any gaps.
 
-Polish the UI: friendly 404 and 403 pages in the base layout, empty states on every list, success and error messages on every create, update, and delete, consistent badges, placeholder images, and a laptop-width layout check. Confirm `cupcake` looks right, or switch to `winter`. Log any scope changes in the PRD's Scope Changes table.
+Polish the UI: friendly 404 and 403 pages in the base layout, empty states on every list, success and error messages on every create, update, and delete, consistent badges, placeholder images, and a laptop-width layout check. Confirm `night` keeps good contrast everywhere. Log any scope changes in the PRD's Scope Changes table.
 
 ### Acceptance criteria
 

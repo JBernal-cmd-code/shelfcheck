@@ -1,0 +1,14 @@
+{% for error in form.non_field_errors %}
+  <div role="alert" class="alert alert-error my-4"><span class="font-medium">{{ error }}</span></div>
+{% endfor %}
+{% for field in form %}
+  <fieldset class="fieldset">
+    <legend class="fieldset-legend text-base-content">{{ field.label }}</legend>
+    <input type="{{ field.field.widget.input_type }}" name="{{ field.html_name }}" id="{{ field.id_for_label }}"
+           value="{% if field.field.widget.input_type != 'password' %}{{ field.value|default:'' }}{% endif %}"
+           class="input w-full {% if field.errors %}input-error{% endif %}"
+           {% if field.field.required %}required{% endif %}>
+    {% for error in field.errors %}<p class="text-sm font-medium text-error">{{ error }}</p>{% endfor %}
+    {% if field.help_text and not field.errors %}<div class="text-xs text-base-content/70 [&_ul]:list-disc [&_ul]:pl-4">{{ field.help_text|safe }}</div>{% endif %}
+  </fieldset>
+{% endfor %}

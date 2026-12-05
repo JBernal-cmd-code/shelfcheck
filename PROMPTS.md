@@ -28,6 +28,65 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-05 — Phase 1: Foundation, accounts, layout, and catalog admin
+
+### Prompts
+1. `/implement @prd/shelfcheck.md @plans/shelfcheck.md implement phase 1. Show me the TDD candidates to approve first, then go through RED and GREEN without stopping unless something unexpected happens.`
+2. Approved, all three. Also make sure the normal tests cover that negative fees and rates are rejected, uploading a file that isn't an image is rejected, signing up creates the user and logs them in, logout only works with POST, and a logged in user who isn't staff gets sent to the admin login when they open /admin/.
+3. (Sent too early by mistake.) I tested Phase 1 in the browser. Styling loads with no CDN, register, log out, and log in work, seed_demo doesn't duplicate anything with 8 stores and 5 figures, Doorzo won't save without shipping and a US store saves without fees, photo upload works and rejects a fake image, archive selected works, and a non staff user gets blocked from the admin. I found a real bug with the percent fields. The Import rate and the store's Proxy percent take decimals, so 0.125 means 12.5%. But the field is called
+4. Ignore my last message, I press sent too early while typing.
+
+   I tested Phase 1 in the browser. Styling loads with no CDN, register, log out, and log in work, seed_demo doesn't duplicate anything with 8 stores and 5 figures, Doorzo won't save without shipping and a US store saves without fees, photo upload works and rejects a fake image, archive selected works, and a non staff user gets blocked from the admin.
+
+   I found a real bug with the percent fields. The Import rate and the store's Proxy percent take decimals, so 0.125 means 12.5%. But the field is called "percent" and the list page shows 12.50%, so I typed 12.5 thinking it meant 12.5%. It saved with no error and the rate became 1250.00%. That would make every Japan estimate way too high and nobody would notice.
+
+   Fix it so:
+   1. The admin types percents as normal numbers like 12.5 for both the import rate and the proxy percent. Convert them for the math however makes sense.
+   2. Reject anything over 100% so a typo like this can't save.
+   3. Make the edit box and the list show the value the same way so they don't look different.
+   4. Add tests that 12.5 entered in the admin means 12.5%, and that 150 is rejected.
+   5. Update seed_demo so the import rate and fees still come out right.
+
+   Also, the cupcake colors feel too bright overall. The username text in the welcome card is too light to read, and the red error alert on the login page is hard to read. Switch the theme to night and make sure all text has good contrast. Since most figure photos have white backgrounds, show photos on a light rounded panel inside the cards so they look clean on the dark theme.
+
+   The collector side also feels too plain compared to the admin, which I like. Make it feel more like a real collector app:
+   1. Navbar: add a small icon next to the ShelfCheck logo text and make the active page stand out.
+   2. Login and sign up: put the form card next to a short panel that explains what ShelfCheck does, with three quick points like "Spot marked up prices", "See the real cost from Japan", and "Track your orders and collection". Keep the error alerts readable.
+   3. Add a simple footer with the app name.
+   4. Don't spend much on the home page since the catalog replaces it in Phase 2, but give it the same three points as small feature cards under the heading so it doesn't look empty.
+
+   Keep using DaisyUI components and don't add any new libraries or CDN links.
+
+   Update the PRD's theme choice and add the percent change to the Scope Changes table. Create docs/verification.md and log this phase's browser checks there, including the percent bug, what I saw, and what we changed.
+5. Verified in the browser. The import rate shows 12.50 in the box and 12.50% in the list, 150 is rejected for both the import rate and the proxy fee, and the night theme looks good with readable text, alerts, and the bold username. The side panel on login and sign up, the navbar icon, the footer, and the home cards all look good. Fill in the re-check table, write the PROMPTS.md log, and after it's saved, commit and push with the message "Phase 1: Foundation, accounts, layout, and catalog admin".
+
+### Summary
+- **Outcome:** Built Phase 1.
+  - **Tooling:** added django-tailwind-cli (DaisyUI plugin mode, own `css/source.css`) and pytest-socket (`--disable-socket`). Configured media and static files, the `America/Chicago` time zone, and the four apps.
+  - **Catalog:** models with BR2/BR19 validation, plus a customized admin with list columns, filters, search, an "Archive selected" action, a Figure photo preview and character picker, and a Japan-only fee fieldset for stores.
+  - **Accounts and layout:** sign-up that logs the user in, built-in login and POST logout, a base layout and home page.
+  - **Seed:** an idempotent `seed_demo` with the research stores, import rate, and five figures.
+  - **TDD:** three behaviors went RED then GREEN: a Japan store needs fees but a US store doesn't, "Archive selected" archives only the chosen rows, and `seed_demo` run twice keeps the same row counts.
+  - **Tests:** 40 tests pass, and Ruff is clean.
+  - **After the first browser check:**
+    - Percents are now typed and stored as normal percents (0–100, two decimals), with a migration that converts existing rows.
+    - The theme is now `night`, with a `photo-panel` style, a navbar icon and active-page highlight, a footer, a login/sign-up feature panel, and home feature cards.
+    - The PRD (BR1, BR19, data models, UI, and two Scope Changes rows) and the plan's theme lines are updated, and `docs/verification.md` is new.
+- **Deviations:**
+  - I approved all three TDD candidates as proposed, and added a list of normal tests to cover.
+  - Claude's design stored percents as fractions (0.125). My browser check showed that was a real usability bug, and I asked for normal percents capped at 100.
+  - I rejected the PRD's `cupcake` theme (and its `winter` fallback) for `night`, and asked for more collector-app polish.
+  - Claude also updated the plan's two `cupcake` mentions without being asked, and said so.
+  - I didn't ask any follow-up questions.
+- **Sideways:**
+  - I sent a message too early, cut off mid-sentence. Claude asked me to finish it and guessed the percent bug correctly, but made no changes until I resent it.
+  - Ruff's default rules flagged RUF012 on every Django admin and `Meta` list. Claude ignored that rule in `pyproject.toml`.
+  - `ruff format` also reformatted the Python code blocks inside `docs/research.md`. Claude caught it in `git status`, reverted the file, and excluded `*.md` from Ruff.
+  - Claude's `.gitignore` append was glued onto the last line (no trailing newline), which broke the `.claude/settings.local.json` rule. Caught in `git status` and fixed.
+  - The first percent migration multiplied every row by 100, so my `1250%` typo row became 1250.00. That doesn't fit the new 0–100 field, and reading the row crashed. Claude rolled the migration back and changed the rule: values over 1 were already typed as percents, so they're kept. My row became 12.50%. There's a test for that rule.
+  - The `photo-panel` style can't be seen yet: Tailwind only outputs it once a template uses it, which happens in Phase 2.
+  - The re-check didn't separately confirm the proxy fee's display or the active-page highlight in the browser. Both are covered by automated tests, and `docs/verification.md` says so.
+
 ## 2026-12-05 — Initial CLAUDE.md
 
 ### Prompts

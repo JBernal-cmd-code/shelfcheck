@@ -120,9 +120,9 @@ All thresholds live as named constants in one place (see BR18). All money and ra
 
 ```
 figure_usd = yen_price × rate
-proxy_fee  = flat_fee_yen × rate + figure_usd × proxy_percent
+proxy_fee  = flat_fee_yen × rate + figure_usd × (proxy_percent ÷ 100)
 shipping   = shipping_yen × rate          (store default or collector override)
-import_fee = figure_usd × import_rate
+import_fee = figure_usd × (import_rate_percent ÷ 100)
 total      = figure_usd + proxy_fee + shipping + import_fee
 ```
 
@@ -130,6 +130,7 @@ total      = figure_usd + proxy_fee + shipping + import_fee
 - The proxy fee has a flat part plus a percent part. Either may be 0; both are 0 for direct stores like AmiAmi.
 - The flat fee and shipping are entered in yen and converted with the same exchange rate as the figure.
 - The breakdown returns every line item, not just the total.
+- Percents (proxy percent and import rate) are entered and stored as normal percents, so 12.5 means 12.5%. The math divides by 100.
 
 **BR2. Store region and fees.** Every store has a region, US or Japan. US prices are already in USD. The flat fee, proxy percent, and default shipping fields apply only to Japan stores and are required for them. Fees can't be negative.
 
@@ -196,6 +197,7 @@ Any move backward, or any move not in this table (such as Ordered straight to De
 - Required fields can't be blank.
 - Prices must be greater than $0 (and yen prices greater than ¥0).
 - Fees, shipping, and rates can't be negative.
+- Percents (proxy percent and import rate) must be from 0 to 100, so a value typed as a fraction or a typo like 150 can't save.
 - Price report dates can't be in the future.
 - Uploaded photos must be valid image files.
 - Japan stores must have their fee and shipping fields filled in.
@@ -249,8 +251,8 @@ Imports go one way: `pricing` → `catalog`, and `collection` → `catalog` + `p
 | Manufacturer | name, archived flag | One manufacturer → many figures |
 | Character | name, archived flag | Many-to-many with Figure |
 | Figure | name, figure type (Scale / Prize / Ichiban Kuji), release date, photo, typical price (nullable decimal), archived flag | FK to Series; FK to Manufacturer; M2M to Character; one figure → many price reports, purchases, collection items |
-| Store | name, region (US / Japan), flat fee (yen), proxy percent, default shipping (yen), archived flag | One store → many price reports and many purchases |
-| ImportRate | rate (percent as decimal), effective date, note | Standalone; newest effective date ≤ today is current |
+| Store | name, region (US / Japan), flat fee (yen), proxy percent (0–100, e.g. 5 = 5%), default shipping (yen), archived flag | One store → many price reports and many purchases |
+| ImportRate | rate percent (0–100, e.g. 12.5 = 12.5%), effective date, note | Standalone; newest effective date ≤ today is current |
 
 **Pricing**
 
@@ -323,7 +325,9 @@ Imports go one way: `pricing` → `catalog`, and `collection` → `catalog` + `p
 ## UI
 
 - **Styling:** Tailwind CSS + DaisyUI via django-tailwind-cli with the DaisyUI plugin (works offline, no CDN).
-- **Theme:** a soft, friendly DaisyUI theme that feels like a collector app rather than an admin panel. Use `cupcake` (light, pastel, rounded corners), with an accent color for prices and badges. A light theme fits because most figure photos come from store pages with white backgrounds. `winter` is the fallback if `cupcake` doesn't look right in the browser. Avoid plain gray tables as the main way to show data.
+- **Theme:** the DaisyUI `night` theme (dark, high-contrast, rounded corners) so it feels like a collector app rather than an admin panel, with an accent color for prices and badges. All text must keep good contrast on the dark background. Because most figure photos come from store pages with white backgrounds, photos sit on a light rounded panel inside each card. Avoid plain gray tables as the main way to show data.
+- **Navbar and footer:** a small icon next to the ShelfCheck logo text, the current page highlighted in the navbar, and a simple footer with the app name.
+- **Login and sign-up:** the form card sits next to a short panel with three points: "Spot marked-up prices", "See the real cost from Japan", and "Track your orders and collection".
 - **Layout:** a top navbar (logo, Catalog, My Purchases, My Collection, log in/out). Compare is not in the navbar because each figure has its own compare page, reached from that figure's detail page. Content sits in a single centered column with a max width so it reads well on a laptop. No sidebars or drawers.
 - **Figure cards:** the catalog and collection show figures as DaisyUI cards in a responsive grid (about 3–4 per row on a laptop). Each card shows the **photo, name, series, and typical price** ("based on N reports", or "No reports yet"). Clicking a card opens the detail page.
 - **Search and filters:** a compact bar above the grid with the search box, series/type/manufacturer selects, and a sort select; pagination below the grid.
@@ -370,3 +374,5 @@ Log changes to this PRD as the build goes. Include the date, what changed, and w
 |---|---|---|
 | 2026-12-05 | BR7: In customs is now optional; an order can go from Shipped straight to Delivered. User stories 31–32 updated. | US-store orders never go through US customs, so under the old rule they could never reach Delivered. |
 | 2026-12-05 | Removed Compare from the navbar; the detail page has a "Compare costs" button instead. | The compare page belongs to each figure, so there is no standalone compare page to link to. |
+| 2026-12-05 | Proxy percent and import rate are now typed and stored as normal percents (12.5 = 12.5%) and limited to 0–100; the math divides by 100. A migration converts existing rows. BR1, BR19, and the data models updated. | Phase 1 browser check: the fields were labeled "percent" and the list showed 12.50%, but they took fractions, so typing 12.5 saved with no error as 1250%. That would have made every Japan estimate far too high without anyone noticing. |
+| 2026-12-05 | Theme changed from `cupcake` to `night`, with photos on a light rounded panel inside cards. Added a navbar icon, active-page highlight, footer, and a feature panel on login and sign-up. | Phase 1 browser check: cupcake felt too bright, and the username on the home page and the red login error alert were hard to read. |

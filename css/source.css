@@ -1,0 +1,11 @@
+@import "tailwindcss";
+@source not "../.django_tailwind_cli/daisyui{,*}.mjs";
+@plugin "../.django_tailwind_cli/daisyui.mjs" {
+  themes: night --default;
+}
+
+/* Figure photos mostly come from store pages with white backgrounds, so they sit on a light
+   rounded panel instead of directly on the dark card. */
+@utility photo-panel {
+  @apply rounded-box bg-white p-3;
+}

@@ -1,0 +1,58 @@
+{% load static tailwind_cli django_htmx %}<!doctype html>
+<html lang="en" data-theme="night">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}ShelfCheck{% endblock %}</title>
+  {% tailwind_css %}
+  {% htmx_script %}
+</head>
+<body class="flex min-h-screen flex-col bg-base-200 text-base-content">
+  {% with current=request.resolver_match.url_name %}
+  <nav class="navbar border-b border-base-300 bg-base-100">
+    <div class="mx-auto flex w-full max-w-6xl items-center gap-2 px-4">
+      <div class="flex-1">
+        <a href="{% url 'home' %}" class="btn btn-ghost gap-2 text-xl font-bold {% if current == 'home' %}text-primary{% endif %}"
+           {% if current == 'home' %}aria-current="page"{% endif %}>
+          <span class="text-primary">{% include "_icon.html" with name="cube" class="size-7" %}</span>
+          ShelfCheck
+        </a>
+      </div>
+      <ul class="menu menu-horizontal items-center gap-1">
+        {% if user.is_authenticated %}
+          <li><span class="pointer-events-none font-semibold">{{ user.username }}</span></li>
+          <li>
+            <form method="post" action="{% url 'logout' %}" class="p-0">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-sm btn-outline">Log out</button>
+            </form>
+          </li>
+        {% else %}
+          <li><a href="{% url 'login' %}" class="{% if current == 'login' %}menu-active{% endif %}"
+                 {% if current == 'login' %}aria-current="page"{% endif %}>Log in</a></li>
+          <li><a href="{% url 'accounts:signup' %}" class="{% if current == 'signup' %}menu-active{% endif %}"
+                 {% if current == 'signup' %}aria-current="page"{% endif %}>Register</a></li>
+        {% endif %}
+      </ul>
+    </div>
+  </nav>
+  {% endwith %}
+
+  <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
+    {% if messages %}
+      <div class="mb-6 space-y-2">
+        {% for message in messages %}
+          <div role="alert" class="alert {% if message.tags == 'error' %}alert-error{% elif message.tags == 'warning' %}alert-warning{% elif message.tags == 'success' %}alert-success{% else %}alert-info{% endif %}">
+            <span>{{ message }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer footer-center border-t border-base-300 bg-base-100 p-6 text-base-content/80">
+    <p><span class="font-semibold text-base-content">ShelfCheck</span> · Fair prices and real costs for anime figure collectors</p>
+  </footer>
+</body>
+</html>
