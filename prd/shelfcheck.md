@@ -37,7 +37,7 @@ The admin keeps a shared catalog (series, manufacturers, characters, figures, st
 2. **Collector browses the catalog.** Searches by name, filters by series, figure type, or manufacturer, sorts by name, release date, or typical price, and pages through results. *Result:* they find the exact figure and open its detail page with its typical price and price reports.
 3. **Collector reports a price.** Picks a figure, picks the US store, enters the listed price and the date seen, and submits. *Result:* the typical price updates automatically and any listing far above it is flagged as marked up.
 4. **Collector compares costs.** Opens a figure's compare page, enters a yen price, picks a Japanese store (which fills in its fee and shipping defaults), optionally overrides shipping, and sees the itemized Japan total next to the US price. *Result:* they see the true cost of each route and which is cheaper before buying.
-5. **Collector logs a purchase.** Records an order or preorder from a store (optionally prefilled from a compare estimate), enters estimated and later actual cost, and moves the status forward from ordered → shipped → in customs → delivered. They can also add figures they already own straight to their collection. *Result:* delivered figures land in their collection automatically, and ShelfCheck shows whether the store charged more than expected.
+5. **Collector logs a purchase.** Records an order or preorder from a store (optionally prefilled from a compare estimate), enters estimated and later actual cost, and moves the status forward from ordered → shipped → in customs (optional) → delivered. They can also add figures they already own straight to their collection. *Result:* delivered figures land in their collection automatically, and ShelfCheck shows whether the store charged more than expected.
 
 ## User Stories
 
@@ -82,8 +82,8 @@ The admin keeps a shared catalog (series, manufacturers, characters, figures, st
 28. As a collector, I want to log a purchase of a figure from a store with order date, estimated cost, and whether it's a preorder, so that I can track what I've bought.
 29. As a collector, I want to enter the actual cost later, so that I can see whether the store charged more than estimated.
 30. As a collector, I want each purchase to show whether it came in over the estimate, so that I learn which stores to trust.
-31. As a collector, I want to move an order forward from ordered to shipped to in customs to delivered, so that I can follow it until it arrives.
-32. As a collector, I want ShelfCheck to stop me from moving an order backward or skipping into an invalid status, so that my order history stays accurate.
+31. As a collector, I want to move an order forward from ordered to shipped, then through in customs if it goes through customs, to delivered, so that I can follow it until it arrives.
+32. As a collector, I want to mark a shipped order as delivered without going through in customs, and I want ShelfCheck to stop me from moving an order backward or into any other invalid status, so that US orders can be completed and my order history stays accurate.
 33. As a collector, I want to cancel an order before it ships, and be blocked from cancelling after it ships, so that cancellations match reality.
 34. As a collector, I want to be blocked from marking a preorder as shipped before the figure's release date, so that I don't record impossible events.
 35. As a collector, I want the exchange rate and import rate saved on my Japan-store purchase when I record it, so that later rate changes never change my past orders.
@@ -144,7 +144,17 @@ total      = figure_usd + proxy_fee + shipping + import_fee
 
 **BR6. Markup flag.** A report is flagged as marked up when its price is **≥ 25% above the figure's typical price**, but **only once the figure has ≥ 3 US reports in total** (all reports, not just the last 10). It's calculated live against the current typical price (not stored), and the report being checked counts in the median. Prices far *below* typical are not flagged.
 
-**BR7. Order status only moves forward.** Ordered → Shipped → In customs → Delivered. Any move backward, or to a status out of this order, is rejected with a validation error.
+**BR7. Order status only moves forward.** Ordered → Shipped → In customs → Delivered, where **In customs is optional**: an order can go from Shipped straight to Delivered (for example, a figure from a US store never goes through US customs). The allowed moves are:
+
+| From | Allowed next status |
+|---|---|
+| Ordered | Shipped, Cancelled (BR8) |
+| Shipped | In customs, Delivered |
+| In customs | Delivered |
+| Delivered | none (final) |
+| Cancelled | none (final) |
+
+Any move backward, or any move not in this table (such as Ordered straight to Delivered), is rejected with a validation error.
 
 **BR8. Cancellation.** An order can be cancelled only while it is still Ordered (before it ships). Cancelled is a final status.
 
@@ -226,7 +236,7 @@ Imports go one way: `pricing` → `catalog`, and `collection` → `catalog` + `p
 ### Where logic lives
 
 - **Pure calculations** are plain functions in each app's services module so they can be tested without the database: landed cost (returns an itemized breakdown), median, markup check, typical price recalculation, current exchange rate (fetch, 24-hour check, fallback), store fee warning, over-estimate check.
-- **State rules** are model methods that raise `ValidationError` when broken: advancing a purchase's status (forward-only, preorder rule, creates the collection item on delivery) and cancelling (only before shipping). The markup flag is a property on the price report that calls the service function.
+- **State rules** are model methods that raise `ValidationError` when broken: advancing a purchase's status (forward-only with In customs optional per BR7, preorder rule, creates the collection item on delivery) and cancelling (only before shipping). The markup flag is a property on the price report that calls the service function.
 - **Rule of thumb for new rules:** if it changes or protects a model's state, it's a model method; if it's a calculation, it's a service function.
 
 ### Data models
@@ -314,17 +324,17 @@ Imports go one way: `pricing` → `catalog`, and `collection` → `catalog` + `p
 
 - **Styling:** Tailwind CSS + DaisyUI via django-tailwind-cli with the DaisyUI plugin (works offline, no CDN).
 - **Theme:** a soft, friendly DaisyUI theme that feels like a collector app rather than an admin panel. Use `cupcake` (light, pastel, rounded corners), with an accent color for prices and badges. A light theme fits because most figure photos come from store pages with white backgrounds. `winter` is the fallback if `cupcake` doesn't look right in the browser. Avoid plain gray tables as the main way to show data.
-- **Layout:** a top navbar (logo, Catalog, Compare, My Purchases, My Collection, log in/out) and a single centered content column with a max width so it reads well on a laptop. No sidebars or drawers.
+- **Layout:** a top navbar (logo, Catalog, My Purchases, My Collection, log in/out). Compare is not in the navbar because each figure has its own compare page, reached from that figure's detail page. Content sits in a single centered column with a max width so it reads well on a laptop. No sidebars or drawers.
 - **Figure cards:** the catalog and collection show figures as DaisyUI cards in a responsive grid (about 3–4 per row on a laptop). Each card shows the **photo, name, series, and typical price** ("based on N reports", or "No reports yet"). Clicking a card opens the detail page.
 - **Search and filters:** a compact bar above the grid with the search box, series/type/manufacturer selects, and a sort select; pagination below the grid.
-- **Detail page:** photo on the left, info and typical price on the right; price reports in a simple list with a "Marked up" badge on flagged ones.
+- **Detail page:** photo on the left, info and typical price on the right, with a prominent "Compare costs" button that opens the figure's compare page; price reports in a simple list with a "Marked up" badge on flagged ones.
 - **Compare page:** the inputs on top, then **two cards side by side: "US price" and "Japan total"**. The cheaper card gets a success color border and a "Cheaper by $X" badge; the other is visually muted. The Japan card lists every line of the breakdown plus the rate and its date, and shows the fallback warning or the store fee warning as DaisyUI alerts when they apply.
 - **Purchases:** status shown as colored badges (Ordered, Shipped, In customs, Delivered, Cancelled) and an "Over estimate" badge where BR12 applies.
 - **Forms and messages:** DaisyUI form inputs with inline validation errors; success and error messages as toasts or alerts.
 
 ## Testing
 
-- Business rules are built with TDD using pytest and pytest-django, each with its own tests (landed cost, median and window, markup flag with the 3-report minimum, forward-only status, cancel rule, preorder rule, collection on delivery, locked rates, over-estimate and store fee warning, archive/delete protection, exchange rate fallback).
+- Business rules are built with TDD using pytest and pytest-django, each with its own tests (landed cost, median and window, markup flag with the 3-report minimum, forward-only status including Shipped → Delivered skipping In customs, cancel rule, preorder rule, collection on delivery, locked rates, over-estimate and store fee warning, archive/delete protection, exchange rate fallback).
 - Automated tests for the main workflows and every access rule (visitor redirects, collectors can't reach each other's records, only staff reach the admin).
 - Prototype data from research is reused in fixtures: Frieren 1/7 at $180 and $224.99 (real), $1,800 and $18 (fabricated typos, labeled as such), and the POP UP PARADE ¥3,900 → ¥4,800 change.
 - Ruff for linting and formatting; manual browser checks after each phase.
@@ -358,4 +368,5 @@ Log changes to this PRD as the build goes. Include the date, what changed, and w
 
 | Date | Change | Reason |
 |---|---|---|
-| | | |
+| 2026-12-05 | BR7: In customs is now optional; an order can go from Shipped straight to Delivered. User stories 31–32 updated. | US-store orders never go through US customs, so under the old rule they could never reach Delivered. |
+| 2026-12-05 | Removed Compare from the navbar; the detail page has a "Compare costs" button instead. | The compare page belongs to each figure, so there is no standalone compare page to link to. |
