@@ -28,6 +28,39 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-05 — Typical price prototype (mean vs. median)
+
+### Prompts
+1. `/prototype` I want to test how ShelfCheck should figure out a figure's typical price before I build it. Read docs/decisions.md and docs/research.md first.
+
+   Make a small Python script in prototypes/typical_price.py that doesn't use Django. Use the price data from Appendix B in research.md, like the Frieren 1/7 at $180, the made up $1,800 and $18 typo prices, and the POP UP PARADE price change.
+
+   For each set of prices, show me:
+   1. The mean and the median.
+   2. Which reports get flagged as marked up at 25% or more over each one.
+   3. What happens when there are only 2 reports, since my flag needs at least 3.
+   4. For the price change set, the median using all reports compared to only the last 10.
+
+   Print the results in a clean table I can read in the terminal. Then write prototypes/README.md that explains what the prototype showed and leave a spot at the bottom for my decision.
+2. Append a session log to PROMPTS.md at the repo root, under today's date, newest entry at the top. Record every prompt I gave you this session, in order, including any corrections. End the entry with a short summary: the outcome, any places where I deviated from a recommended answer or asked follow-up questions, and anything that went sideways. After it's saved, commit and push with the message "Prototype: typical price mean vs median".
+
+### Summary
+- **Outcome:** Built `prototypes/typical_price.py` (plain Python with `Decimal`, no Django; run with `uv run python prototypes/typical_price.py`) and `prototypes/README.md`. It tests four price sets: the real Frieren prices, Frieren with the $1,800 typo, Frieren with the $18 typo, and POP UP PARADE going from ¥3,900 to ¥4,800. Main findings:
+  - The $1,800 typo pushed the mean from $198 to $465. The median only moved to $202.50.
+  - The $18 typo pulled the mean down to $168, which wrongly flagged both real $224.99 reports. The median flagged nothing.
+  - Crunchyroll's $224.99 is 24.99% over Sideshow's $180, one cent under the 25% line.
+  - With 2 reports the median equals the mean, so the 3-report minimum is needed. Without it, $180 + $18 would flag the real $180 report.
+  - After the price change, the median of all reports was still ¥3,900 after 7 reports at the new price. The median of the last 10 caught up after 6.
+
+  I filled in the README's Decision section myself: keep the median, the last-10 window, the 25% threshold, and the 3-report minimum. I'll keep showing the typical price with "based on N reports" and won't flag prices far below typical. So `docs/decisions.md` §2 and §6 stay as written.
+- **Deviations:** None. Claude's README recommended the median and the last-10 window, and left three open questions for me: whether to show the typical price with only 1–2 reports, whether to flag prices far below typical, and whether catching up after 6 reports is fast enough. I answered them in the Decision section. I didn't ask any follow-up questions.
+- **Sideways:**
+  - `/prototype` isn't an installed skill, so Claude treated it as a normal request.
+  - Appendix B has only one or two real prices per figure, so Claude made up the number of reports and the dates in each set. POP UP PARADE is in yen because Appendix B has no US price for it. The $224.99 Crunchyroll price is still unverified.
+  - The first run rounded $224.99 vs. $180 to "+25.0%" but didn't flag it, which looked like a contradiction. Claude switched the percentages to two decimals (+24.99%).
+  - `ruff format` and `ruff check` flagged formatting and four `Decimal("...")` style issues. Claude fixed them with `ruff format` and `ruff check --fix`.
+  - Claude's first edit to this log failed because the text it searched for didn't match, and Claude ran the commit and push in the same step without checking first. So commit `4a56f52` ("Prototype: typical price mean vs median") pushed only the prototype files. This log went up in a second commit.
+
 ## 2026-12-05 — Pre-build research (Frankfurter, prices, fees, duty, HTMX, Tailwind, mocking)
 
 ### Prompts
