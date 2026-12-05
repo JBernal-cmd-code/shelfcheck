@@ -28,6 +28,66 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-05 — Phased implementation plan
+
+### Prompts
+1. `/prd-to-plan @prd/shelfcheck.md`
+
+   I want around 6 phases. Here's roughly how I'm thinking about it, but tell me if the order should change:
+
+   1. Project setup, accounts, base layout with the cupcake theme, and the catalog models with the Django admin and photo uploads.
+   2. The public catalog list with search, filters, sorting, and pagination, plus the figure detail page.
+   3. Price reports, the typical price, and the markup flag.
+   4. The Frankfurter exchange rate, the landed cost formula, and the HTMX compare page.
+   5. Purchases, order status rules, locked rates, the collection, and the store fee warning.
+   6. Sample data, README, and final polish.
+
+   Every phase should end with tests passing and a list of things I can check in the browser. Make sure no phase has links or buttons to pages that don't exist yet, so nothing breaks when I test it.
+2. 7 phases is fine but there some things I want to change.
+
+   1. Number the phases 1 through 7 instead of 5a and 5b, so my implement commands and commit messages stay simple.
+   2. Each phase should write the access rule tests for the pages it adds, like the 404 for another collector's purchase in the purchases phase. Phase 7 can do a final check, but I don't want access tests saved for the end.
+   3. Make the seed command safe to run more than once so it doesn't create duplicates, since I'll rerun it after each phase.
+
+   Go ahead and write plans/shelfcheck.md with these changes.
+3. Append a session log to PROMPTS.md at the repo root, under today's date, newest entry at the top. Record every prompt I gave you this session, in order, including any corrections. End the entry with a short summary: the outcome, any places where I deviated from a recommended answer or asked follow-up questions, and anything that went sideways. After it's saved, commit and push with the message "Phased plan".
+
+### Summary
+- **Outcome:** Wrote `plans/shelfcheck.md` with 7 phases:
+  1. Foundation: accounts, layout, and catalog admin
+  2. Public catalog
+  3. Price reports, typical price, and markup flag
+  4. Exchange rate and live compare page
+  5. Purchases and order status
+  6. Collection, store fee warning, and log from estimate
+  7. README, final access check, and polish
+
+  The header lists the durable decisions:
+  - an app-namespaced URL table with integer pks and the phase each page arrives in
+  - models and `PROTECT` FKs
+  - the one-way import rule, and the BR18 constants in one module in `pricing`
+  - `America/Chicago` as the time zone
+  - auth with a 404 for other collectors' records
+  - a navbar rule that adds each link only in the phase that builds its page
+  - an idempotent `seed_demo` command in the `collection` app, extended every phase
+
+  Every phase ends with tests, `ruff check`, and `ruff format --check` passing, plus browser checks.
+- **Deviations:**
+  - Claude recommended three changes to my order, and I accepted all of them: start the seed data in Phase 1 instead of saving it for the end, split my Phase 5 into purchases and collection, and add a simple home page to Phase 1.
+  - I accepted 7 phases, but asked to number them 1–7 instead of Claude's 5a/5b.
+  - Claude's draft saved a "full access-rule test sweep" for the last phase. I changed that so each phase writes the access tests for its own pages, and Phase 7 only checks for gaps.
+  - I added that the seed command must be safe to rerun; Claude's draft didn't say so.
+  - I didn't ask any follow-up questions.
+- **Sideways:**
+  - Nothing broke.
+  - Claude made several choices while writing the plan without asking first, then listed them afterward for me to review:
+    - moving the automatic collection-on-delivery (story 38) into Phase 5
+    - keeping detail pages for archived figures working, with a badge
+    - setting the time zone to America/Chicago
+    - blocking Japan-store purchases when no exchange rate exists
+    - creating all four apps in Phase 1 so the seed command can live in `collection`
+  - The plan also names the `seed_demo` command and the URL names, even though the skill says to avoid implementation names the PRD doesn't set. They were kept because I'll be typing them every phase.
+
 ## 2026-12-05 — PRD for ShelfCheck
 
 ### Prompts
