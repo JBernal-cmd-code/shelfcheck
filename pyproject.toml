@@ -1,0 +1,30 @@
+[project]
+name = "shelfcheck"
+version = "0.1.0"
+description = "Price comparison and collection tracker for anime figure collectors"
+readme = "README.md"
+authors = [
+    { name = "Jesus Bernal", email = "jlbernal2@buffs.wtamu.edu" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "django>=6.1.4",
+    "django-htmx>=1.29.0",
+    "pillow>=13.0.0",
+    "python-dotenv>=1.2.4",
+    "requests>=2.34.2",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "pytest-django>=4.14.0",
+    "ruff>=0.17.6",
+]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+python_files = ["test_*.py", "tests.py"]
+[tool.ruff]
+line-length = 100
+exclude = ["migrations"]
