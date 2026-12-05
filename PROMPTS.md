@@ -28,6 +28,44 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-05 — PRD for ShelfCheck
+
+### Prompts
+1. `/to-prd` Write the PRD for ShelfCheck in prd/shelfcheck.md. Use docs/proposal.md, docs/decisions.md, docs/research.md, and the Decision section in prototypes/README.md. My professor already approved the proposal, so don't change the main idea.
+
+   Make sure the PRD has:
+   1. The problem, the users, and the main workflows from my proposal.
+   2. Every business rule numbered like BR1, BR2, with the exact formula and numbers from decisions.md. That includes the landed cost formula, the median of the last 10 reports, the 25% markup flag after 3 reports, order status only moving forward, the preorder rule, adding to the collection on delivery, locked rates, the store fee warning, and the archive rule.
+   3. The access rules for visitors, collectors, and the admin.
+   4. The data models with their relationships, including the one to many and many to many ones.
+   5. My three extra features: the Frankfurter exchange rate, photo uploads, and HTMX on the compare page.
+   6. What's out of scope.
+   7. An empty Scope Changes section at the bottom so I can log changes as I build.
+   8. A short UI section. I want it to look clean and modern with DaisyUI. Show figures as cards with their photo, name, series, and typical price. On the compare page, put the US price and the Japan total side by side and make it obvious which one is cheaper. Use a theme that feels like a collector app, not a plain admin page. Keep the layout simple so it works on a laptop screen.
+2. This looks good but I have a few answers for the details you filled in:
+
+   1. US purchases don't need locked rates since they're already in USD and don't have an import fee. Leave the exchange rate and import rate empty for purchases from US stores, and only lock them for Japan stores.
+   2. Editing reports, using the typical price as the US price on the compare page, cancelling only while Ordered, and the 404 for other collectors' records are all fine. Keep those.
+   3. Keep the cupcake theme. Most figure photos have white backgrounds from store pages, so a light theme will look cleaner than a dark one. I might switch to winter later once I see it in the browser.
+   4. For the rubric question, the Django admin is fine for the catalog because my collector pages already have full create, view, update, and delete with my own forms for price reports, purchases, and the collection. Mark that one as settled.
+
+   Update the PRD with these. Then append a session log to PROMPTS.md at the repo root, under today's date, newest entry at the top. Record every prompt I gave you this session, in order, including any corrections. End the entry with a short summary: the outcome, any places where I deviated from a recommended answer or asked follow-up questions, and anything that went sideways. After it's saved, commit and push with the message "PRD".
+
+### Summary
+- **Outcome:** Wrote `prd/shelfcheck.md` from the proposal, decisions, research, and the prototype Decision section, without changing the approved idea. It has:
+  - the problem, a users table, and the five workflows
+  - 53 user stories
+  - business rules BR1–BR19 with the exact formulas and thresholds, plus a constants table
+  - an access rules table
+  - data models per app with a relationship summary (one to many, Figure ↔ Character many to many, optional Purchase → CollectionItem one to one)
+  - the three extra features (Frankfurter v1 ECB rate, photo uploads, HTMX compare with Django 6 partials)
+  - a UI section using the DaisyUI `cupcake` theme, figure cards, and side-by-side US vs. Japan cards with a "Cheaper by $X" badge
+  - testing, out of scope, further notes, and an empty Scope Changes table
+
+  After my answers, the PRD now says locked rates apply only to Japan-store purchases (US purchases leave both rate fields empty), keeps `cupcake` with `winter` as a possible switch, and marks the rubric question as settled.
+- **Deviations:** Claude listed six details it filled in on its own. I changed one: Claude's draft locked the exchange and import rates on every purchase and said to decide on US purchases before building. I chose to leave them empty for US stores. I kept the rest (collectors editing their own reports, typical price as the US price on compare, cancel only while Ordered, 404 for other collectors' records, `cupcake`) and added `winter` as a possible later switch. I answered the open rubric question myself. No follow-up questions were asked.
+- **Sideways:** Nothing broke. The skill said not to interview me, so Claude filled gaps in the docs with its own choices and listed them at the end for me to check instead of asking first. The first draft's BR11 said rates were copied on every purchase, while its notes said the US case was still open, so the PRD was a bit inconsistent until my answer fixed it.
+
 ## 2026-12-05 — Typical price prototype (mean vs. median)
 
 ### Prompts
