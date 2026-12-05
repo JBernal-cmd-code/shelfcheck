@@ -6,14 +6,14 @@ PASSWORD = "figure-shelf-2026"
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("url_name", ["home", "login", "accounts:signup"])
+@pytest.mark.parametrize("url_name", ["catalog:figure_list", "login", "accounts:signup"])
 def test_visitor_can_open_public_pages(client, url_name):
     assert client.get(reverse(url_name)).status_code == 200
 
 
 @pytest.mark.django_db
 def test_visitor_navbar_shows_login_and_register(client):
-    html = client.get(reverse("home")).content.decode()
+    html = client.get(reverse("catalog:figure_list")).content.decode()
     assert reverse("login") in html
     assert reverse("accounts:signup") in html
     assert "Log out" not in html
@@ -41,7 +41,7 @@ def test_logout_rejects_get(client, django_user_model):
     client.force_login(user)
 
     assert client.get(reverse("logout")).status_code == 405
-    assert client.get(reverse("home")).context["user"].is_authenticated
+    assert client.get(reverse("catalog:figure_list")).context["user"].is_authenticated
 
 
 @pytest.mark.django_db

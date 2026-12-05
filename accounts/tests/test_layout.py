@@ -12,7 +12,7 @@ FEATURES = [
 
 @pytest.mark.django_db
 def test_layout_uses_night_theme_from_local_static_files(client):
-    html = client.get(reverse("home")).content.decode()
+    html = client.get(reverse("catalog:figure_list")).content.decode()
 
     assert 'data-theme="night"' in html
     assert "/static/css/tailwind.css" in html
@@ -23,7 +23,7 @@ def test_layout_uses_night_theme_from_local_static_files(client):
 
 @pytest.mark.django_db
 def test_layout_has_footer_with_app_name(client):
-    html = client.get(reverse("home")).content.decode()
+    html = client.get(reverse("catalog:figure_list")).content.decode()
     footer = html.split("<footer", 1)[1]
     assert "ShelfCheck" in footer
 
@@ -40,7 +40,7 @@ def test_navbar_marks_the_current_page(client, url_name, label):
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("url_name", ["home", "login", "accounts:signup"])
+@pytest.mark.parametrize("url_name", ["login", "accounts:signup"])
 def test_pages_explain_what_shelfcheck_does(client, url_name):
     html = client.get(reverse(url_name)).content.decode()
     for feature in FEATURES:

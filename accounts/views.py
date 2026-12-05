@@ -8,7 +8,7 @@ from django.views.generic import CreateView
 class SignUpView(CreateView):
     form_class = UserCreationForm
     template_name = "accounts/signup.html"
-    success_url = reverse_lazy("home")
+    success_url = reverse_lazy("catalog:figure_list")
 
     def form_valid(self, form):
         response = super().form_valid(form)

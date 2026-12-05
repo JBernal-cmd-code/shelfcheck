@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}Catalog · ShelfCheck{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+  <h1 class="text-3xl font-bold">Figure catalog</h1>
+  <p class="mt-1 text-base-content/80">Typical US prices from collector reports. Open a figure to see its details.</p>
+</div>
+
+<form method="get" action="{% url 'catalog:figure_list' %}"
+      class="mb-6 grid gap-3 rounded-box bg-base-100 p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-6">
+  <label class="lg:col-span-2">
+    <span class="sr-only">{{ form.q.label }}</span>
+    {{ form.q }}
+  </label>
+  <label><span class="sr-only">Series</span>{{ form.series }}</label>
+  <label><span class="sr-only">Type</span>{{ form.type }}</label>
+  <label><span class="sr-only">Manufacturer</span>{{ form.manufacturer }}</label>
+  <label><span class="sr-only">Sort</span>{{ form.sort }}</label>
+  <div class="flex gap-2 sm:col-span-2 lg:col-span-6 lg:justify-end">
+    <a href="{% url 'catalog:figure_list' %}" class="btn btn-ghost">Clear</a>
+    <button type="submit" class="btn btn-primary">Apply</button>
+  </div>
+</form>
+
+{% if figures %}
+  <p class="mb-3 text-sm text-base-content/70">
+    {{ page_obj.paginator.count }} figure{{ page_obj.paginator.count|pluralize }}
+  </p>
+  <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+    {% for figure in figures %}
+      {% include "catalog/_figure_card.html" %}
+    {% endfor %}
+  </div>
+
+  {% if page_obj.has_other_pages %}
+    <nav class="mt-8 flex justify-center" aria-label="Pages">
+      <div class="join">
+        {% if page_obj.has_previous %}
+          <a class="join-item btn" href="{% querystring page=page_obj.previous_page_number %}" rel="prev">« Previous</a>
+        {% else %}
+          <span class="join-item btn btn-disabled">« Previous</span>
+        {% endif %}
+        <span class="join-item btn pointer-events-none">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+          <a class="join-item btn" href="{% querystring page=page_obj.next_page_number %}" rel="next">Next »</a>
+        {% else %}
+          <span class="join-item btn btn-disabled">Next »</span>
+        {% endif %}
+      </div>
+    </nav>
+  {% endif %}
+{% else %}
+  <div class="rounded-box bg-base-100 p-10 text-center shadow-sm">
+    <p class="text-lg font-semibold">No figures match.</p>
+    <p class="mt-1 text-base-content/70">Try a different search or clear the filters.</p>
+    <a href="{% url 'catalog:figure_list' %}" class="btn btn-primary btn-sm mt-4">Clear filters</a>
+  </div>
+{% endif %}
+{% endblock %}

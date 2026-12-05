@@ -10,6 +10,8 @@ made-up value used only so the app has something to show (for example, release d
 from datetime import date
 from decimal import Decimal
 
+from django.conf import settings
+from django.core.files import File
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
@@ -39,7 +41,7 @@ SERIES = [
     "The Apothecary Diaries",
 ]
 
-MANUFACTURERS = ["Claynel", "Banpresto", "Good Smile Company", "Bandai Spirits"]
+MANUFACTURERS = ["Claynel", "Banpresto", "Good Smile Company", "Bandai Spirits", "SEGA"]
 
 # (name, series, manufacturer, type, release date [demo], characters)
 FIGURES = [
@@ -83,7 +85,99 @@ FIGURES = [
         date(2026, 3, 20),
         ["Maomao", "Jinshi"],
     ),
+    # Phase 2 (demo): more figures so the catalog fills more than one page of 12.
+    (
+        "POP UP PARADE Frieren",
+        "Frieren: Beyond Journey's End",
+        "Good Smile Company",
+        Figure.FigureType.SCALE,
+        date(2024, 8, 31),
+        ["Frieren"],
+    ),
+    (
+        "POP UP PARADE Fern",
+        "Frieren: Beyond Journey's End",
+        "Good Smile Company",
+        Figure.FigureType.SCALE,
+        date(2024, 10, 31),
+        ["Fern"],
+    ),
+    (
+        "Fern Luminasta",
+        "Frieren: Beyond Journey's End",
+        "SEGA",
+        Figure.FigureType.PRIZE,
+        date(2025, 2, 28),
+        ["Fern"],
+    ),
+    (
+        "Stark Prize Figure",
+        "Frieren: Beyond Journey's End",
+        "Banpresto",
+        Figure.FigureType.PRIZE,
+        date(2025, 4, 30),
+        ["Stark"],
+    ),
+    (
+        "Ichiban Kuji Frieren Prize A",
+        "Frieren: Beyond Journey's End",
+        "Bandai Spirits",
+        Figure.FigureType.ICHIBAN_KUJI,
+        date(2025, 11, 22),
+        ["Frieren", "Fern", "Stark"],
+    ),
+    (
+        "POP UP PARADE Marisa Kirisame",
+        "Touhou Project",
+        "Good Smile Company",
+        Figure.FigureType.SCALE,
+        date(2023, 3, 31),
+        ["Marisa Kirisame"],
+    ),
+    (
+        "Marisa Kirisame Luminasta",
+        "Touhou Project",
+        "SEGA",
+        Figure.FigureType.PRIZE,
+        date(2024, 1, 31),
+        ["Marisa Kirisame"],
+    ),
+    (
+        "Natsuki Koiso Prize Figure",
+        "Summer Wars",
+        "Banpresto",
+        Figure.FigureType.PRIZE,
+        date(2023, 7, 31),
+        ["Natsuki Koiso"],
+    ),
+    (
+        "Maomao 1/7 Scale Figure",
+        "The Apothecary Diaries",
+        "Good Smile Company",
+        Figure.FigureType.SCALE,
+        date(2026, 8, 31),
+        ["Maomao"],
+    ),
+    (
+        "Ichiban Kuji Jinshi Prize B",
+        "The Apothecary Diaries",
+        "Bandai Spirits",
+        Figure.FigureType.ICHIBAN_KUJI,
+        date(2026, 3, 20),
+        ["Jinshi"],
+    ),
 ]
+
+
+# Generated test images (not product photos; see seed_photos/README.md): file → figure name.
+SEED_PHOTOS_DIR = settings.BASE_DIR / "seed_photos"
+SEED_PHOTOS = {
+    "frieren-1-7-scale.png": "Frieren 1/7 Scale Figure",
+    "pop-up-parade-reimu.png": "POP UP PARADE Reimu Hakurei",
+    "fern-luminasta.png": "Fern Luminasta",
+    "ichiban-kuji-maomao-a.png": "Ichiban Kuji Maomao Prize A",
+    "natsuki-koiso-prize.png": "Natsuki Koiso Prize Figure",
+}
 
 
 class Command(BaseCommand):
@@ -94,6 +188,7 @@ class Command(BaseCommand):
         self.seed_stores()
         self.seed_import_rates()
         self.seed_catalog()
+        self.seed_photos()
         self.stdout.write(self.style.SUCCESS("Demo data is loaded."))
 
     def seed_stores(self):
@@ -136,3 +231,18 @@ class Command(BaseCommand):
             )
             # set() replaces the links, so a rerun never adds duplicates.
             figure.characters.set([Character.objects.get_or_create(name=c)[0] for c in characters])
+
+    def seed_photos(self):
+        """Attach the generated test images. A figure that already has a photo keeps it (so a
+        rerun doesn't copy the file again, and an admin upload is never replaced), and a missing
+        image file is skipped."""
+        for file_name, figure_name in SEED_PHOTOS.items():
+            path = SEED_PHOTOS_DIR / file_name
+            figure = Figure.objects.filter(name=figure_name).first()
+            if figure is None or figure.photo:
+                continue
+            if not path.is_file():
+                self.stdout.write(self.style.WARNING(f"Skipped missing seed photo {file_name}."))
+                continue
+            with path.open("rb") as image:
+                figure.photo.save(file_name, File(image), save=True)

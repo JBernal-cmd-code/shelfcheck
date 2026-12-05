@@ -74,3 +74,60 @@ also felt plain compared with the admin.
 | 13 | Navbar icon and active page; login/sign-up feature panel; footer; home feature cards | Pass | The side panel on login and sign-up, the navbar icon, the footer, and the home cards all look good. (The active-page highlight is covered by an automated test.) |
 
 Phase 1 confirmed in the browser on 2026-12-05.
+
+## Phase 2: Public catalog (2026-12-05)
+
+### Checks
+
+| # | Check | Result | What I saw |
+|---|---|---|---|
+| 1 | Open `/`: the catalog grid of cards, with "Catalog" highlighted in the navbar | Pass | The grid shows 12 cards on page 1. |
+| 2 | Search "Frieren", then filter by type | Pass | Search and the filters return the right figures. |
+| 3 | Sort by release date both ways | Pass | Both directions work. |
+| 4 | Page forward with a search, filters, and sort applied | Pass | Page 2 keeps my filters and sort in the URL and in the bar. |
+| 5 | Type a bad page number (`?page=abc`) and an unknown sort (`?sort=bogus`) in the URL | Pass | Both show a normal page instead of an error. |
+| 6 | Open a card: detail layout, every character, and the placeholder for a figure with no photo | Pass | The detail page lists all the characters and shows the placeholder. |
+| 7 | Archive a figure in the admin; it leaves the grid and search, and its detail URL still loads with an "Archived" badge | Pass | The archived figure is hidden, and its detail page still works. |
+| 8 | Archive a series; it leaves the Series dropdown | Pass | The archived series is hidden from the filter. |
+| 9 | Log in and log out; both land on the catalog | Pass | Both land on the catalog. |
+| 10 | Look of the no-photo placeholder on the dark theme | **Changed** | See "Placeholder and test photos" below. |
+
+### Placeholder and test photos
+
+**What I saw.** The "No photo yet" placeholder used the same white panel as real photos. Since most
+figures don't have a photo, the grid was full of bright white panels on the dark theme. There
+were also no photos in the demo data, so I couldn't see how real photos look in the grid.
+
+**What we changed (first round).**
+- The placeholder became a dark, subtle panel (`bg-base-300/60` with a faint border) showing the
+  figure's initials in a ring, colored by type: blue (primary) for scale, pink (secondary) for
+  prize, and amber (warning) for Ichiban Kuji. The accent color was left out because prices use it.
+- The white `photo-panel` is now used only behind real photos.
+- `seed_photos/` holds 5 generated test images: original Pillow drawings of a figure silhouette on a
+  pastel background, with the figure's name and "GENERATED TEST IMAGE" printed on them. They are
+  not product photos, and `seed_photos/README.md` says so. `seed_photos/generate.py` rebuilds them.
+- `seed_demo` attaches each image to its figure only when the figure has no photo yet. A rerun
+  copies nothing new, an admin upload is never replaced, and a missing file is skipped with a
+  warning.
+- Tests use a temporary media folder, so they never write into the real `media/`.
+
+**Re-check, and a second change.** The dark placeholders and the five test photos looked good. I
+removed the photo I uploaded in Phase 1 so the demo uses only the generated images. But the
+initials were confusing, since the figure's name is right under the panel.
+
+**What we changed (second round).**
+- The initials were replaced with a simple figure silhouette icon (drawn for this app, in
+  `_icon.html`) and the figure type: "Scale figure", "Prize figure", or "Ichiban Kuji". The type
+  colors and "No photo yet" stay. The detail page uses a bigger ring and icon.
+- The `Figure.initials` property and its tests were removed.
+
+### Re-check after the changes
+
+| # | Check | Result | What I saw |
+|---|---|---|---|
+| 11 | Placeholders are dark and subtle; nothing in the grid is bright | Pass | Nothing is bright anymore. |
+| 12 | The five generated photos show on the light panel with the "GENERATED TEST IMAGE" label | Pass | All five show on the light panel with the label. |
+| 13 | Placeholder silhouette and type label, colored per type | Pass | Scale, prize, and Ichiban Kuji each show the right label and color, and the icon is clear at card size. |
+| 14 | Detail page: a photo, and the bigger placeholder for a figure with no photo | Pass | Both look right. |
+
+Phase 2 confirmed in the browser on 2026-12-05.

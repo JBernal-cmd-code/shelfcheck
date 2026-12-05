@@ -28,6 +28,46 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-05 — Phase 2: Public catalog
+
+### Prompts
+1. `/implement @prd/shelfcheck.md @plans/shelfcheck.md implement phase 2. Show me the TDD candidates to approve first, then go through RED and GREEN without stopping unless something unexpected happens.`
+2. Approved, all three. Also make sure the normal tests cover each filter on its own and combined with search, an unknown sort value or bad page number falling back to the default instead of crashing, the detail page showing all the figure's characters from the many to many, and a figure with no photo showing the placeholder.
+3. Verified in the browser. The catalog grid, search and filters, sorting by release date both ways, pagination keeping my filters, bad page and sort values, the detail page with characters and the photo placeholder, archived figures and series being hidden, and login and logout landing on the catalog all work.
+
+   Two changes:
+   1. The empty "No photo yet" panels are really bright on the dark theme since most figures don't have photos. Replace them with a nicer placeholder that's dark and subtle, shows the figure's initials, and uses a different accent color for scale, prize, and Ichiban Kuji figures. Only use the light panel behind real photos.
+   2. Add a few test photos so I can see how real photos look in the grid and on the detail page. Make about 5 simple original images with Pillow, like a colored background with a simple figure silhouette and the figure's name, and save them in a seed_photos folder in the repo. Make seed_demo attach them to matching figures and skip any that are missing. Label them as generated test images so it's clear they aren't real product photos.
+4. Verified in the browser. The dark placeholders look good and nothing is bright anymore, the five generated test photos show on the light panel with the label, and the detail pages show both the photo and the larger placeholder. I removed the photo I uploaded in Phase 1 so the demo only uses the generated images.
+
+   One change: the initials in the placeholder are a little confusing for figures since the name is already right under it. Replace the initials with a simple figure silhouette icon and the figure type, like "Scale figure", "Prize figure", or "Ichiban Kuji". Keep the different color for each type and keep "No photo yet" under it.
+5. Verified in the browser. The silhouette placeholders show the right type and color for scale, prize, and Ichiban Kuji figures, the icon is clear at card size, the detail page shows the bigger version, and the five test photos still show on the light panel. Add the Phase 2 section to docs/verification.md, write the PROMPTS.md log, and after it's saved, commit and push with the message "Phase 2: Public catalog".
+
+### Summary
+- **Outcome:** Built Phase 2.
+  - **Catalog list at `/`:** a grid of DaisyUI cards (photo or placeholder, name, series, typical price), 12 per page, with a bar for name search, series/type/manufacturer filters, and six sorts (name, release date, or typical price, each both ways). A `CatalogFilterForm` reads the query string, so an unknown sort, filter, or page value falls back instead of failing. Page links use Django's `{% querystring %}` tag, so filters survive paging. Archived figures are hidden, and archived series and manufacturers are left out of the dropdowns.
+  - **Detail page at `/figures/<pk>/`:** the photo on the left; on the right, the type, manufacturer, every character, the release date, the typical price, and an empty "Price reports" section. Archived figures still load, with an "Archived" badge.
+  - **Navbar and home:** the Phase 1 home page is gone. The logo, login, logout, and sign-up now go to the catalog, and a "Catalog" link is highlighted on the list and detail pages.
+  - **Seed:** `seed_demo` adds 10 more figures and SEGA (15 figures, so the catalog has 2 pages), plus 5 generated test photos from `seed_photos/`. The photos are original Pillow drawings labeled "GENERATED TEST IMAGE", and `seed_photos/README.md` says they aren't product photos.
+  - **Placeholder:** a dark, subtle panel with a figure silhouette and the type ("Scale figure", "Prize figure", "Ichiban Kuji") in blue, pink, or amber, with "No photo yet" below. The white panel is now only behind real photos.
+  - **TDD:** three behaviors went RED then GREEN: unpriced figures sort last in both directions, page links keep the search, filters, and sort, and archived figures are hidden from browsing while their detail page still loads with a badge.
+  - **Tests:** 91 tests pass, and Ruff is clean. `docs/verification.md` has the Phase 2 checks.
+- **Deviations:**
+  - I approved all three TDD candidates as proposed, and added a list of normal tests to cover.
+  - Claude's first placeholder was the white panel with a photo icon. I asked for a dark one with initials and a color for each type, then replaced the initials with a silhouette and the type label because the name is already under the panel.
+  - The generated test photos were my addition; the plan didn't have them.
+  - Claude chose `primary`/`secondary`/`warning` for the type colors to keep `accent` for prices, and I kept that.
+  - A page number past the end (`?page=999`), `0`, or a negative number shows the last page, following Django's paginator. Text like `abc` shows page 1. I didn't change it.
+  - I didn't ask any follow-up questions.
+- **Sideways:**
+  - TDD cycle 2 only partly started RED: the page links already carried every parameter, so only the "page 2 is still filtered" half failed. Claude said so at the time.
+  - The Phase 1 test that checked the feature points on the home page lost its home case, since the catalog replaced that page. So the count went from 40 to 39 before Phase 2's tests were added.
+  - A character test failed because the default test series is also named "Frieren". That was a bug in the test, not the code; Claude changed the test to a different character name.
+  - Claude's first smoke check script crashed, because `response.context` is only filled in under the test runner. Claude checked the HTML instead.
+  - A grep for the new opacity classes showed 0 matches because of the shell escaping. A fixed-string search showed they were in the built CSS.
+  - The `seed_demo` photo step copies files into `media/`, so Claude made every test use a temporary media folder before adding the photo tests.
+  - The initials version had a rule that skipped "POP UP PARADE" and "Ichiban Kuji", but two figures still both showed "F". It was removed in the next round anyway.
+
 ## 2026-12-05 — Phase 1: Foundation, accounts, layout, and catalog admin
 
 ### Prompts

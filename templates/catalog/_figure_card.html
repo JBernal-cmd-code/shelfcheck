@@ -1,0 +1,11 @@
+<a href="{% url 'catalog:figure_detail' figure.pk %}"
+   class="card bg-base-100 shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-primary">
+  <figure class="px-4 pt-4">
+    {% include "catalog/_figure_photo.html" with figure=figure size="h-48" %}
+  </figure>
+  <div class="card-body gap-1 p-4">
+    <h2 class="card-title text-base leading-snug">{{ figure.name }}</h2>
+    <p class="text-sm text-base-content/70">{{ figure.series }}</p>
+    <div class="mt-2">{% include "catalog/_typical_price.html" with figure=figure %}</div>
+  </div>
+</a>

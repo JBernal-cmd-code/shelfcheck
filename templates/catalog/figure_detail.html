@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}{{ figure.name }} · ShelfCheck{% endblock %}
+
+{% block content %}
+<a href="{% url 'catalog:figure_list' %}" class="btn btn-ghost btn-sm mb-4">« Back to catalog</a>
+
+<div class="grid gap-8 md:grid-cols-2">
+  <div>
+    {% include "catalog/_figure_photo.html" with figure=figure size="h-96" %}
+  </div>
+
+  <div class="space-y-5">
+    <div>
+      <p class="text-sm text-base-content/70">{{ figure.series }}</p>
+      <h1 class="text-3xl font-bold">{{ figure.name }}</h1>
+      <div class="mt-2 flex flex-wrap gap-2">
+        <span class="badge badge-primary badge-outline">{{ figure.get_figure_type_display }}</span>
+        {% if figure.archived %}<span class="badge badge-warning">Archived</span>{% endif %}
+      </div>
+      {% if figure.archived %}
+        <p class="mt-2 text-sm text-base-content/70">This figure is no longer in the catalog. It's shown here so older records that use it still work.</p>
+      {% endif %}
+    </div>
+
+    <div class="rounded-box bg-base-100 p-4 shadow-sm">
+      {% include "catalog/_typical_price.html" with figure=figure %}
+    </div>
+
+    <dl class="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 rounded-box bg-base-100 p-4 shadow-sm">
+      <dt class="text-base-content/70">Manufacturer</dt>
+      <dd class="font-medium">{{ figure.manufacturer }}</dd>
+      <dt class="text-base-content/70">Characters</dt>
+      <dd class="font-medium">
+        <ul class="flex flex-wrap gap-2">
+          {% for character in figure.characters.all %}
+            <li class="badge badge-neutral">{{ character }}</li>
+          {% empty %}
+            <li class="text-base-content/70">None listed</li>
+          {% endfor %}
+        </ul>
+      </dd>
+      <dt class="text-base-content/70">Release date</dt>
+      <dd class="font-medium">{{ figure.release_date|date:"M j, Y" }}</dd>
+    </dl>
+  </div>
+</div>
+
+<section class="mt-10">
+  <h2 class="mb-3 text-xl font-bold">Price reports</h2>
+  <div class="rounded-box bg-base-100 p-6 text-center text-base-content/70 shadow-sm">
+    No reports yet.
+  </div>
+</section>
+{% endblock %}
