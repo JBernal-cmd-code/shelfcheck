@@ -28,6 +28,28 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-05 — Initial CLAUDE.md
+
+### Prompts
+1. Create the initial CLAUDE.md for this project. Use the same structure as ../project-two-building-with-apis/CLAUDE.md.
+
+   Keep it to about 20 to 30 lines. Include only:
+   1. A one line project description.
+   2. The approved tech stack and package manager.
+   3. Project wide architecture decisions already in prd/shelfcheck.md and plans/shelfcheck.md, like one way imports between apps, calculations in services and state rules in model methods, owner scoped queries that return 404, Decimal for all money, and no test touching the network.
+   4. Short pointers to the PRD, the plan, docs/decisions.md, docs/research.md, and the prototype instead of repeating their details.
+
+   Don't add commands yet because the tooling isn't installed or verified.
+   Don't predict project structure, paths, template conventions, or URLs that don't exist yet.
+   Don't copy business rules, user stories, or phases into CLAUDE.md.
+   Don't invent new conventions.
+2. Keep the validation bullet, it's a real rule from my PRD. Append a session log to PROMPTS.md at the repo root, under today's date, newest entry at the top. Record every prompt I gave you this session, in order, including any corrections. End the entry with a short summary: the outcome, any places where I deviated from a recommended answer or asked follow-up questions, and anything that went sideways. After it's saved, commit and push with the message "Initial CLAUDE.md".
+
+### Summary
+- **Outcome:** Wrote `CLAUDE.md` (31 lines), using the project-two layout without a Commands section. It has a one-line description, the stack from `docs/proposal.md` and the PRD (uv, Django + SQLite, Tailwind + DaisyUI via django-tailwind-cli, django-htmx, Pillow, Requests, pytest + pytest-django + pytest-socket, Ruff), six architecture decisions, and pointers to the PRD, the plan, `docs/decisions.md`, `docs/research.md`, and `prototypes/README.md`.
+- **Deviations:** I added a bullet that wasn't in the requested list: validation goes in model `clean()` or shared ModelForms so the admin and collector forms follow the same rules. I flagged it so it could be removed. The user kept it because it is a real rule from the PRD.
+- **Sideways:** Nothing went wrong. The file came out one line over the 20 to 30 line target.
+
 ## 2026-12-05 — Phased implementation plan
 
 ### Prompts
