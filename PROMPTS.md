@@ -28,6 +28,35 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-05 — Pre-build research (Frankfurter, prices, fees, duty, HTMX, Tailwind, mocking)
+
+### Prompts
+1. `/research` I need to research a few things before I build ShelfCheck. Read docs/proposal.md and docs/decisions.md first so you know what I decided in my grill session. Put everything in docs/research.md as a table with these columns: Question, Sources, Findings, and Decision. Use official sources for every claim so I can check them myself. Leave the Decision column empty because I want to fill that in on my own. Here's what I need to know:
+   1. Frankfurter API. What's the exact request to get yen to USD, and should I use v1 or v2? Call it with curl so I can see the real JSON that comes back. Also tell me how often the rates update and if there are any rate limits.
+   2. Real prices for 3 or 4 actual figures so I have realistic data for my prototype. I want one scale figure, one prize figure, and one Ichiban Kuji. Get US retail prices and Japan prices. Also include one price that looks like a typo and one figure where the price changed over time.
+   3. What Doorzo, Suruga-ya, and AmiAmi usually charge for proxy or service fees and shipping from Japan to the US. I want realistic default numbers for my stores.
+   4. What the current US import duty is on figures and toys from Japan, so I can set a default import rate.
+   5. How HTMX works with Django when I want an input to send an hx-get request and get back part of a template. Do I need django-htmx for this or not?
+   6. Whether I should use django-tailwind-cli like I did in my last project, or just use Tailwind and DaisyUI from a CDN since this app only runs locally.
+   7. How to mock requests in pytest so none of my tests actually call the internet.
+2. Append a session log to PROMPTS.md at the repo root, under today's date, newest entry at the top. Record every prompt I gave you this session, in order, including any corrections. End the entry with a short summary: the outcome, any places where I deviated from a recommended answer or asked follow-up questions, and anything that went sideways. After it's saved, commit and push with the message "Research findings".
+
+### Summary
+- **Outcome:** A background research agent wrote `docs/research.md`: one table (Question / Sources / Findings / Decision, with Decision left empty) plus appendices with the raw Frankfurter JSON, price data, and HTMX and pytest code examples. Main findings:
+  - **Frankfurter:** use v1 `https://api.frankfurter.dev/v1/latest?base=JPY&symbols=USD`. The live call returned 0.0062093 USD per yen for 2026-12-04, so the example rate in `decisions.md` (0.00667) is out of date. Rates update around 16:00 CET on working days, with no API key and no daily cap.
+  - **Import duty:** suggested default of 12.5% (heading 9503 is Free, plus the Section 301 top-up on Japanese goods). The $800 duty-free exemption is suspended.
+  - **Shipping:** EMS default of about ¥6,000.
+  - **HTMX:** django-htmx isn't needed; use Django 6 `{% partialdef %}` partials.
+  - **Tailwind:** the CDN is for development only, and django-tailwind-cli needs `TAILWIND_CLI_DAISY_UI_SOURCE="plugin"` for DaisyUI.
+  - **Mocking:** use the `responses` library (or `monkeypatch`) plus `pytest-socket`.
+- **Deviations:** None. No recommendations were offered for me to accept or override, since I'll fill in the Decision column myself. No follow-up questions were asked.
+- **Sideways:**
+  - AmiAmi, Suruga-ya, BigBadToyStore, and Crunchyroll blocked automated requests (403), and Doorzo returned an empty page. Their fees and prices are missing or come only from search-result snippets, so I need to check them by hand in a browser.
+  - Prize figures have no official Japanese price, and there's no official US price for an Ichiban Kuji prize.
+  - Good Smile's own POP UP PARADE price-increase notice wasn't found; only the before and after product pages were checked.
+  - The "typo" prices ($1,800 and $18) are made up and labelled that way.
+  - The research doesn't confirm which Tailwind setup my last project used.
+
 ## 2026-12-05 — Grill-me session on open design decisions
 
 ### Prompts
