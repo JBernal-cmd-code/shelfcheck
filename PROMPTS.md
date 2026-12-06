@@ -49,6 +49,7 @@ Each entry has this shape:
    2. When I log a Japan purchase directly, I have to type the estimated USD cost myself even though I already entered the yen price. If the estimated cost is left blank on a Japan purchase, calculate it from the yen price, the store's fees and default shipping, and the locked rates using the same landed cost formula. US purchases still need the estimate typed in.
 
    Add the Phase 5 section to docs/verification.md, write the PROMPTS.md log, and after it's saved, commit and push with the message "Phase 5: Purchases and order status".
+4. I checked both fixes in the browser. The Jinshi and Maomao rows in My Purchases now show the small icon that fits the box, a Doorzo order at ¥19,800 with no estimate came out to $177.43, which matches the compare page, and a GameStop order with no estimate shows the error asking for the US dollar cost. Keep the Scope Changes row. Add these checks to the Phase 5 section in docs/verification.md, update the PROMPTS.md log, and commit and push with the message "Phase 5: Browser checks for thumbnail and estimate fixes".
 
 ### Summary
 - **Outcome:** Built Phase 5.
@@ -68,12 +69,12 @@ Each entry has this shape:
 - **Deviations:**
   - I approved all three TDD candidates as proposed and added a list of 9 normal tests to cover.
   - Claude made a few choices the plan didn't spell out: a visitor who opens advance or cancel is sent to login first (a logged-in GET gets 405), deleting a delivered purchase keeps the collection item, and the error styling became a shared mixin.
-  - After the browser check I asked for two changes: a compact thumbnail placeholder, and calculating the estimate for Japan purchases when it's left blank. The second one is a scope change and is logged in the PRD.
+  - After the browser check I asked for two changes: a compact thumbnail placeholder, and calculating the estimate for Japan purchases when it's left blank. The second one is a scope change. Claude added the PRD Scope Changes row without being asked, and I chose to keep it.
 - **Sideways:**
   - The delivery test's first RED failed with `DoesNotExist` from `.get()` instead of an assertion. Claude added a count assert so it failed on an assertion. What the test checks didn't change.
   - A shell command started with a stray `cat >` that waited on input, so it hung and was moved to the background. Nothing had been applied. Claude stopped it and reran the seed changes from a script file.
   - One access test sent a POST to the purchase detail page, which only allows GET, so it got 405 instead of 404. The test was wrong, not the code: it now uses GET for the detail page and POST for the others.
-  - In my browser check, the full-size placeholder didn't fit the purchase list thumbnails. That's fixed with the compact version.
+  - In my browser check, the full-size placeholder didn't fit the purchase list thumbnails. That's fixed with the compact version, and I confirmed both fixes in the browser afterward (checks 13–15 in `docs/verification.md`).
 
 ## 2026-12-05 — Phase 4: Exchange rate and live compare page
 

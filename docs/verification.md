@@ -223,6 +223,9 @@ Run with the seeded data (`seed_demo`), logged in as the demo collector (`demo`)
 | 10 | Deleting a store used by a purchase in the admin | Pass | Deleting Sideshow is blocked. |
 | 11 | Placeholder thumbnails in the purchase list | **Fail → fixed** | See "UI fix: thumbnail placeholder" below. |
 | 12 | Logging a Japan purchase directly | **Changed** | See "Change: calculated estimate for Japan purchases" below. |
+| 13 | Recheck: placeholder thumbnails in the purchase list | Pass | The Jinshi and Maomao rows show the small icon, and it fits the box. |
+| 14 | Recheck: a Japan purchase with no estimate | Pass | A Doorzo order at ¥19,800 came out to $177.43, which matches the compare page. |
+| 15 | Recheck: a US purchase with no estimate | Pass | A GameStop order with no estimate shows the error asking for the US dollar cost. |
 
 ### UI fix: thumbnail placeholder
 
@@ -255,4 +258,4 @@ even though the yen price was already entered and the store's fees and the rates
   kept, a US purchase with no estimate is rejected, and a recalculation on edit uses the locked rate.
 - PRD: a new Scope Changes row.
 
-Phase 5 confirmed in the browser on 2026-12-05.
+Phase 5 confirmed in the browser on 2026-12-05, including the rechecks of both fixes (checks 13–15).
