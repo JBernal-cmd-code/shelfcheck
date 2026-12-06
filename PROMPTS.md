@@ -28,6 +28,49 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-05 — Phase 3: Price reports, typical price, and markup flag
+
+### Prompts
+1. `/implement @prd/shelfcheck.md @plans/shelfcheck.md implement phase 3. Show me the TDD candidates to approve first, then go through RED and GREEN without stopping unless something unexpected happens.`
+2. Approved, all three. Also make sure the normal tests cover:
+   1. A visitor who opens the report form gets sent to login and comes back to the form after.
+   2. Another collector gets a 404 when they try to edit or delete my report, and I can edit and delete my own.
+   3. The report form only lists US stores that aren't archived, and rejects $0, negative prices, and dates in the future.
+   4. Deleting a store or figure that has reports is blocked.
+   5. The figure page and catalog cards show "based on N reports".
+   6. When two reports have the same date seen, the window still picks the right 10 every time.
+   7. seed_demo run twice doesn't duplicate reports.
+3. Verified in the browser. A visitor clicking Report a price goes to login and comes back to the form, the store list only has US stores, $0 and -5 show errors, and future dates are greyed out in the date picker so the browser blocks them. I predicted the typical price before each change and they all matched: adding a $190 report made it $185.00 based on 8 reports, editing it to $200 made it $190.00, and deleting the $18 report made it $200.00 based on 7. The $1,800 report has the Marked up badge and the $224.99 reports don't. A second account sees no Edit or Delete buttons and gets a 404 on another user's edit URL. In the admin, the $1,800 report shows a green check under Marked up, not a red X like your checklist said, which is correct. Deleting it made the typical price $190.00 based on 6 reports. Deleting Sideshow and the Frieren figure is blocked, and sorting by typical price keeps unpriced figures last both ways.
+
+   One small fix: prices over $999 show without a comma, like $1800.00. Show them as $1,800.00 everywhere prices appear.
+
+   Add the Phase 3 section to docs/verification.md, write the PROMPTS.md log, and after it's saved, commit and push with the message "Phase 3: Price reports, typical price, and markup flag".
+
+### Summary
+- **Outcome:** Built Phase 3.
+  - **PriceReport model** (`pricing`): figure, US store, reporter, price in USD, date seen, and created at. The figure and store use `PROTECT`, so neither can be deleted while reports use it. Validation rejects a Japan store, a price of $0 or less, and a date seen after today.
+  - **Typical price:** the median of the 10 most recent reports by date seen, rounded half-up to cents. It's stored on `Figure.typical_price` along with a new `Figure.report_count`, and recalculated by save/delete signals, so edits, deletes, and the admin's bulk delete all update it. Ties on the same date seen go to the report entered later.
+  - **Markup flag:** a live `PriceReport.is_marked_up` property. A report is flagged at 25% or more over the typical price once the figure has 3 or more reports.
+  - **Constants:** every BR18 constant is in `pricing/constants.py`.
+  - **Collector pages:** report create, edit, and delete pages. Edit and delete look reports up through the logged-in collector's own reports, so anyone else gets a 404. The form only offers US stores that aren't archived, and an archived figure takes no new reports.
+  - **Detail page:** a "Report a price" button and the list of reports, newest first, with a "Marked up" badge. Your own reports show a "Your report" badge with Edit and Delete. Cards and the detail page show "based on N reports".
+  - **Admin:** a Price reports admin with search, filters, and a "Marked up" column. Its store choices are limited to US stores.
+  - **Seed:** `seed_demo` adds the demo collector (`demo` / `shelfcheck-demo`) and the research reports for Frieren 1/7: Sideshow $180 and Crunchyroll $224.99 (real), and the $1,800 and $18 typos (labeled fabricated). It also adds 4 demo reports on other figures so the price sort has something to order.
+  - **Price format:** a `usd` filter shows every price as `$1,800.00`, on the site and in the admin.
+  - **TDD:** three behaviors went RED then GREEN: the typical price is the median of the 10 most recent reports by date seen, the markup flag's 25% and 3-report boundaries, and the stored typical price following every add, edit, delete, and bulk delete.
+  - **Tests:** 150 tests pass, and Ruff is clean. `docs/verification.md` has the Phase 3 checks.
+- **Deviations:**
+  - I approved all three TDD candidates as proposed, and added a list of normal tests to cover.
+  - `Figure.report_count` wasn't in the plan. Claude stored it so the catalog cards can show "based on N reports" without `catalog` importing from `pricing`.
+  - Claude decided the report list shows no usernames, only "Your report" on your own reports, and that editing a report keeps its store as a choice even if that store was archived later.
+  - The thousands-comma fix was my addition after the browser check.
+- **Sideways:**
+  - Claude ran `migrate` before regenerating the migrations in dependency order, so my local database recorded an outdated pricing migration. Claude dropped the new table, which was empty, removed that migration record, and migrated again.
+  - Django 6.1 warned that `from_db()` must accept a `fetch_mode` argument. Fixed by passing through `**kwargs`.
+  - Tailwind didn't pick up `select-error` because the class name was built from parts in Python. It now uses full class names.
+  - Claude's browser checklist said the $1,800 report would show a red ✗ under "Marked up" in the admin. It actually shows a green check, which is correct. I caught it.
+  - During the comma fix, the new test first failed because the test was wrong: `client` and `admin_client` were the same client, so the admin was logged out. The admin got its own client. The test then caught a real miss, `PriceReport.__str__` (used in the admin's labels), which still showed `$1800.00`. That was fixed too.
+
 ## 2026-12-05 — Phase 2: Public catalog
 
 ### Prompts

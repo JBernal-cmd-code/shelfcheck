@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load money %}
+
+{% block title %}Delete price report · ShelfCheck{% endblock %}
+
+{% block content %}
+<div class="card mx-auto max-w-lg bg-base-100 shadow-sm">
+  <div class="card-body">
+    <h1 class="card-title text-2xl">Delete this price report?</h1>
+    <p>
+      <span class="font-bold text-accent">{{ object.price|usd }}</span> at {{ object.store }} for
+      <span class="font-medium">{{ figure.name }}</span>, seen {{ object.date_seen|date:"M j, Y" }}.
+    </p>
+    <p class="text-sm text-base-content/70">The typical price will be recalculated without it.</p>
+    <form method="post" class="mt-4 flex gap-2">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-error flex-1">Delete report</button>
+      <a href="{{ figure.get_absolute_url }}" class="btn btn-ghost">Cancel</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

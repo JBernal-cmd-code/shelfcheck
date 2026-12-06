@@ -1,18 +1,22 @@
+from decimal import Decimal
 from io import StringIO
 
 import pytest
+from django.contrib.auth import get_user_model
 from django.core.management import call_command
 
 from catalog.models import Character, Figure, ImportRate, Manufacturer, Series, Store
 from catalog.views import FigureListView
 from collection.management.commands import seed_demo
+from pricing.models import PriceReport
 
-SEEDED_MODELS = [Series, Manufacturer, Character, Figure, Store, ImportRate]
+SEEDED_MODELS = [Series, Manufacturer, Character, Figure, Store, ImportRate, PriceReport]
 
 
 def row_counts():
     counts = {model.__name__: model.objects.count() for model in SEEDED_MODELS}
     counts["Figure.characters"] = Figure.characters.through.objects.count()
+    counts["User"] = get_user_model().objects.count()
     return counts
 
 
@@ -84,3 +88,22 @@ def test_seed_demo_keeps_a_photo_uploaded_in_the_admin():
 def test_seed_demo_fills_more_than_one_catalog_page():
     call_command("seed_demo")
     assert Figure.objects.filter(archived=False).count() > FigureListView.paginate_by
+
+
+@pytest.mark.django_db
+def test_seed_demo_reports_give_frieren_its_typical_price_and_flag_the_typo():
+    call_command("seed_demo")
+    call_command("seed_demo")
+
+    frieren = Figure.objects.get(name=seed_demo.FRIEREN)
+    assert frieren.typical_price == Decimal("180.00")
+    assert frieren.report_count == 7
+    flagged = [r.price for r in frieren.price_reports.all() if r.is_marked_up]
+    assert flagged == [Decimal("1800.00")]
+
+
+@pytest.mark.django_db
+def test_seed_demo_collector_can_log_in(client):
+    call_command("seed_demo")
+    username, password = seed_demo.DEMO_COLLECTOR
+    assert client.login(username=username, password=password)

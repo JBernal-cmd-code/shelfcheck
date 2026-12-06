@@ -1,6 +1,7 @@
-{% if figure.typical_price is not None %}
-  <span class="text-xl font-bold text-accent">${{ figure.typical_price }}</span>
+{% load money %}{% if figure.typical_price is not None %}
+  <span class="text-xl font-bold text-accent">{{ figure.typical_price|usd }}</span>
   <span class="text-xs text-base-content/70">typical US price</span>
+  <span class="block text-xs text-base-content/70">based on {{ figure.report_count }} report{{ figure.report_count|pluralize }}</span>
 {% else %}
   <span class="badge badge-ghost">No reports yet</span>
 {% endif %}

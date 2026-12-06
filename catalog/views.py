@@ -56,3 +56,8 @@ class FigureDetailView(DetailView):
     queryset = Figure.objects.select_related("series", "manufacturer").prefetch_related(
         "characters"
     )
+
+    def get_context_data(self, **kwargs):
+        # Newest first. Through the reverse relation, so catalog never imports from pricing.
+        reports = self.object.price_reports.select_related("store")
+        return super().get_context_data(reports=reports, **kwargs)

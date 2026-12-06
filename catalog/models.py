@@ -3,6 +3,7 @@ from decimal import Decimal
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.urls import reverse
 
 NOT_NEGATIVE = MinValueValidator(Decimal(0))
 
@@ -84,6 +85,11 @@ class Figure(ArchivableModel):
         editable=False,
         help_text="Median of recent US price reports. Calculated automatically.",
     )
+    report_count = models.PositiveIntegerField(
+        default=0,
+        editable=False,
+        help_text="Number of US price reports. Calculated automatically.",
+    )
 
     class Meta:
         ordering = ["name"]
@@ -93,6 +99,9 @@ class Figure(ArchivableModel):
 
     def __str__(self):
         return self.name
+
+    def get_absolute_url(self):
+        return reverse("catalog:figure_detail", args=[self.pk])
 
 
 class Store(ArchivableModel):

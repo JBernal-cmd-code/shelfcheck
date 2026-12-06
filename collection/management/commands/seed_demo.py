@@ -11,11 +11,13 @@ from datetime import date
 from decimal import Decimal
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.core.files import File
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
 from catalog.models import Character, Figure, ImportRate, Manufacturer, Series, Store
+from pricing.models import PriceReport
 
 JAPAN_DEFAULT_SHIPPING_YEN = Decimal(6000)  # research §3: EMS for a ~1.25 kg boxed figure
 
@@ -180,6 +182,28 @@ SEED_PHOTOS = {
 }
 
 
+# A demo collector to log in with. The password is only set when the account is created.
+DEMO_COLLECTOR = ("demo", "shelfcheck-demo")
+
+# (figure, US store, price USD, date seen, source). Dates seen are demo values; the number of
+# reports follows the prototype (several collectors seeing the same store price).
+FRIEREN = "Frieren 1/7 Scale Figure"
+PRICE_REPORTS = [
+    (FRIEREN, "Sideshow", "180.00", date(2026, 9, 10), "research (real)"),
+    (FRIEREN, "Crunchyroll", "224.99", date(2026, 9, 18), "research (real)"),
+    (FRIEREN, "Sideshow", "180.00", date(2026, 10, 2), "research (real)"),
+    (FRIEREN, "Crunchyroll", "224.99", date(2026, 10, 20), "research (real)"),
+    (FRIEREN, "Sideshow", "180.00", date(2026, 11, 5), "research (real)"),
+    (FRIEREN, "GameStop", "1800.00", date(2026, 11, 20), "FABRICATED typo (extra 0)"),
+    (FRIEREN, "FYE", "18.00", date(2026, 11, 21), "FABRICATED typo (dropped 0)"),
+    # Demo prices so the catalog's typical-price sort has more than one figure to order.
+    ("POP UP PARADE Reimu Hakurei", "GameStop", "39.99", date(2026, 11, 2), "demo"),
+    ("POP UP PARADE Reimu Hakurei", "FYE", "44.99", date(2026, 11, 9), "demo"),
+    ("Fern Luminasta", "Barnes & Noble", "29.99", date(2026, 10, 28), "demo"),
+    ("Ichiban Kuji Maomao Prize A", "Crunchyroll", "89.99", date(2026, 11, 12), "demo"),
+]
+
+
 class Command(BaseCommand):
     help = "Load demo data. Safe to run more than once."
 
@@ -189,7 +213,10 @@ class Command(BaseCommand):
         self.seed_import_rates()
         self.seed_catalog()
         self.seed_photos()
+        self.seed_collector()
+        self.seed_price_reports()
         self.stdout.write(self.style.SUCCESS("Demo data is loaded."))
+        self.stdout.write(f"Demo collector: {DEMO_COLLECTOR[0]} / {DEMO_COLLECTOR[1]}")
 
     def seed_stores(self):
         for name, flat_fee, percent in JAPAN_STORES:
@@ -246,3 +273,24 @@ class Command(BaseCommand):
                 continue
             with path.open("rb") as image:
                 figure.photo.save(file_name, File(image), save=True)
+
+    def seed_collector(self):
+        username, password = DEMO_COLLECTOR
+        user, created = get_user_model().objects.get_or_create(username=username)
+        if created:
+            user.set_password(password)
+            user.save()
+        self.collector = user
+
+    def seed_price_reports(self):
+        """Natural key: figure + store + reporter + date seen. Saving goes through the model
+        signals, so each figure's typical price is recalculated."""
+        for figure_name, store_name, price, seen, _source in PRICE_REPORTS:
+            report, _ = PriceReport.objects.update_or_create(
+                figure=Figure.objects.get(name=figure_name),
+                store=Store.objects.get(name=store_name),
+                reporter=self.collector,
+                date_seen=seen,
+                defaults={"price": Decimal(price)},
+            )
+            report.full_clean()

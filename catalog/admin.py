@@ -2,6 +2,7 @@ from django.contrib import admin, messages
 from django.utils.html import format_html
 
 from .models import Character, Figure, ImportRate, Manufacturer, Series, Store
+from .money import format_usd
 
 
 def show_percent(value):
@@ -52,14 +53,14 @@ class FigureAdmin(ArchivableAdmin):
         "manufacturer",
         "figure_type",
         "release_date",
-        "typical_price",
+        "typical_us_price",
         "archived",
     ]
     list_filter = ["figure_type", "series", "manufacturer", "archived"]
     search_fields = ["name", "series__name", "manufacturer__name", "characters__name"]
     list_select_related = ["series", "manufacturer"]
     filter_horizontal = ["characters"]
-    readonly_fields = ["photo_preview", "typical_price"]
+    readonly_fields = ["photo_preview", "typical_us_price", "report_count"]
     fields = [
         "name",
         "series",
@@ -69,9 +70,14 @@ class FigureAdmin(ArchivableAdmin):
         "release_date",
         "photo",
         "photo_preview",
-        "typical_price",
+        "typical_us_price",
+        "report_count",
         "archived",
     ]
+
+    @admin.display(description="Typical price", ordering="typical_price")
+    def typical_us_price(self, obj):
+        return format_usd(obj.typical_price)
 
     @admin.display(description="Current photo")
     def photo_preview(self, obj):

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load money %}
 
 {% block title %}{{ figure.name }} · ShelfCheck{% endblock %}
 
@@ -47,9 +48,34 @@
 </div>
 
 <section class="mt-10">
-  <h2 class="mb-3 text-xl font-bold">Price reports</h2>
-  <div class="rounded-box bg-base-100 p-6 text-center text-base-content/70 shadow-sm">
-    No reports yet.
+  <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+    <h2 class="text-xl font-bold">Price reports</h2>
+    {% if not figure.archived %}
+      <a href="{% url 'pricing:report_create' figure.pk %}" class="btn btn-primary btn-sm">Report a price</a>
+    {% endif %}
   </div>
+  {% if reports %}
+    <ul class="divide-y divide-base-300 rounded-box bg-base-100 shadow-sm">
+      {% for report in reports %}
+        <li class="flex flex-wrap items-center gap-x-4 gap-y-2 p-4" data-report="{{ report.pk }}">
+          <span class="text-lg font-bold {% if report.is_marked_up %}text-error{% else %}text-accent{% endif %}">{{ report.price|usd }}</span>
+          <span class="font-medium">{{ report.store }}</span>
+          <span class="text-sm text-base-content/70">seen {{ report.date_seen|date:"M j, Y" }}</span>
+          {% if report.is_marked_up %}<span class="badge badge-error">Marked up</span>{% endif %}
+          {% if report.reporter_id == user.pk %}
+            <span class="badge badge-ghost">Your report</span>
+            <span class="ml-auto flex gap-2">
+              <a href="{% url 'pricing:report_update' report.pk %}" class="btn btn-ghost btn-xs">Edit</a>
+              <a href="{% url 'pricing:report_delete' report.pk %}" class="btn btn-ghost btn-xs text-error">Delete</a>
+            </span>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="rounded-box bg-base-100 p-6 text-center text-base-content/70 shadow-sm">
+      No reports yet.
+    </div>
+  {% endif %}
 </section>
 {% endblock %}

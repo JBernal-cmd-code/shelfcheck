@@ -131,3 +131,47 @@ initials were confusing, since the figure's name is right under the panel.
 | 14 | Detail page: a photo, and the bigger placeholder for a figure with no photo | Pass | Both look right. |
 
 Phase 2 confirmed in the browser on 2026-12-05.
+
+## Phase 3: Price reports, typical price, and markup flag (2026-12-05)
+
+Run with the seeded data (`seed_demo`), logged in as the demo collector (`demo` / `shelfcheck-demo`)
+where a check needs a collector. Before each change, I worked out what the typical price should be,
+then checked that the page matched.
+
+### Checks
+
+| # | Check | Result | What I saw |
+|---|---|---|---|
+| 1 | As a visitor, click "Report a price", log in, and land back on the form | Pass | Login sent me straight back to the report form. |
+| 2 | The store list only offers US stores | Pass | Only GameStop, Barnes & Noble, FYE, Crunchyroll, and Sideshow. No Japan stores. |
+| 3 | $0 and -5 show inline errors | Pass | Both show "Enter a price greater than $0." under the field. |
+| 4 | A future date seen is rejected | Pass | Future dates are greyed out in the date picker, so the browser blocks them. The server also rejects them (tested). |
+| 5 | Add a report and watch the typical price and "based on N reports" update | Pass | Adding a $190 report made it $185.00 based on 8 reports, as I predicted. |
+| 6 | Edit my own report | Pass | Editing the $190 report to $200 made it $190.00, as I predicted. |
+| 7 | Delete my own report | Pass | Deleting the $18 typo report made it $200.00 based on 7 reports, as I predicted. |
+| 8 | The $1,800 report shows "Marked up" | Pass | It has the badge. The $224.99 reports (24.99% over) don't. |
+| 9 | A second account sees no Edit or Delete buttons and gets a 404 on another user's edit URL | Pass | No buttons, and the edit URL returns a 404. |
+| 10 | In the admin, find the $1,800 report and delete it with "Delete selected" | Pass | Its "Marked up" column shows a green check, which is correct. Deleting it made the typical price $190.00 based on 6 reports. |
+| 11 | Deleting the Sideshow store or the Frieren figure in the admin is blocked | Pass | Both show the "Cannot delete" page because reports use them. |
+| 12 | Sort the catalog by typical price both ways | Pass | Figures with reports are ordered by price, and unpriced figures stay last both ways. |
+| 13 | Price formatting | **Changed** | See "Thousands comma" below. |
+
+**Checklist correction.** The checklist said the $1,800 report would show a red ✗ under "Marked up"
+in the admin. That was wrong: the column shows whether the report *is* marked up, so a flagged report
+shows a green check.
+
+### Thousands comma
+
+**What I saw.** Prices over $999 showed without a comma, like `$1800.00`.
+
+**What we changed.**
+- A new `usd` template filter (`catalog/templatetags/money.py`, built on `catalog.money.format_usd`)
+  formats every price as `$1,800.00`: a dollar sign, thousands commas, and two decimals.
+- It's used for the typical price on cards and the detail page, the price report list, and the
+  delete confirmation page. The admin uses it too: the Price reports list, the Figure list and
+  form's typical price, and each report's name (the admin's labels and delete confirmations).
+- A test opens the detail page, the catalog, the delete page, and both admin lists with a $1,800
+  report, and checks that each one shows `1,800.00` and never `1800.00`.
+
+Phase 3 confirmed in the browser on 2026-12-05. The comma fix is covered by tests and still needs
+a quick look in the browser.
