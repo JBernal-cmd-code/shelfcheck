@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% load money %}
+
+{% block title %}{{ purchase.figure.name }} purchase · ShelfCheck{% endblock %}
+
+{% block content %}
+<a href="{% url 'collection:purchase_list' %}" class="btn btn-ghost btn-sm mb-4">« Back to My Purchases</a>
+
+<div class="grid gap-8 md:grid-cols-[18rem_1fr]">
+  <div class="space-y-3">
+    {% include "catalog/_figure_photo.html" with figure=purchase.figure size="h-72" %}
+    <a href="{{ purchase.figure.get_absolute_url }}" class="btn btn-ghost btn-sm w-full">View figure</a>
+  </div>
+
+  <div class="space-y-5">
+    <div>
+      <p class="text-sm text-base-content/70">{{ purchase.figure.series }}</p>
+      <h1 class="text-3xl font-bold">{{ purchase.figure.name }}</h1>
+      <div class="mt-2 flex flex-wrap gap-2">{% include "collection/_status_badges.html" %}</div>
+    </div>
+
+    <div class="rounded-box bg-base-100 p-4 shadow-sm">
+      <h2 class="mb-3 font-semibold">Order status</h2>
+      {% if purchase.next_statuses or purchase.can_cancel %}
+        <div class="flex flex-wrap gap-2">
+          {% for status in purchase.next_statuses %}
+            <form method="post" action="{% url 'collection:purchase_advance' purchase.pk %}">
+              {% csrf_token %}
+              <input type="hidden" name="status" value="{{ status.value }}">
+              <button type="submit" class="btn btn-primary btn-sm">Mark as {{ status.label|lower }}</button>
+            </form>
+          {% endfor %}
+          {% if purchase.can_cancel %}
+            <form method="post" action="{% url 'collection:purchase_cancel' purchase.pk %}">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-outline btn-error btn-sm">Cancel order</button>
+            </form>
+          {% endif %}
+        </div>
+      {% elif purchase.status == 'delivered' %}
+        <p class="text-base-content/80">Delivered. This figure is in your collection.</p>
+      {% else %}
+        <p class="text-base-content/80">This order was cancelled.</p>
+      {% endif %}
+    </div>
+
+    <dl class="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 rounded-box bg-base-100 p-4 shadow-sm">
+      <dt class="text-base-content/70">Store</dt>
+      <dd class="font-medium">{{ purchase.store }} <span class="badge badge-ghost badge-sm">{{ purchase.store.get_region_display }}</span></dd>
+      <dt class="text-base-content/70">Order date</dt>
+      <dd class="font-medium">{{ purchase.order_date|date:"M j, Y" }}</dd>
+      {% if purchase.yen_price is not None %}
+        <dt class="text-base-content/70">Price in yen</dt>
+        <dd class="font-medium">{{ purchase.yen_price|yen }}</dd>
+      {% endif %}
+      <dt class="text-base-content/70">Estimated cost</dt>
+      <dd class="font-bold text-accent">{{ purchase.estimated_cost|usd }}</dd>
+      <dt class="text-base-content/70">Actual cost</dt>
+      <dd class="font-bold {% if purchase.is_over_estimate %}text-error{% endif %}">
+        {% if purchase.actual_cost is not None %}{{ purchase.actual_cost|usd }}{% else %}<span class="font-normal text-base-content/70">Not entered yet</span>{% endif %}
+      </dd>
+      {% if purchase.locked_exchange_rate is not None %}
+        <dt class="text-base-content/70">Locked exchange rate</dt>
+        <dd class="font-medium" data-locked-rate>1 ¥ = ${{ purchase.locked_exchange_rate.normalize }}</dd>
+        <dt class="text-base-content/70">Locked import rate</dt>
+        <dd class="font-medium" data-locked-import>{{ purchase.locked_import_rate|percent }}</dd>
+      {% endif %}
+    </dl>
+    {% if purchase.locked_exchange_rate is not None %}
+      <p class="text-xs text-base-content/70">The rates were saved when you logged this order, so later rate changes never change it.</p>
+    {% endif %}
+
+    <div class="flex gap-2">
+      <a href="{% url 'collection:purchase_update' purchase.pk %}" class="btn btn-outline btn-sm">Edit</a>
+      <a href="{% url 'collection:purchase_delete' purchase.pk %}" class="btn btn-ghost btn-sm text-error">Delete</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

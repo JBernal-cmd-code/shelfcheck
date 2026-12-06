@@ -14,7 +14,20 @@ class DateInput(forms.DateInput):
         super().__init__(attrs, format="%Y-%m-%d")
 
 
-class PriceReportForm(forms.ModelForm):
+class DaisyErrorsMixin:
+    """Inline error styling for DaisyUI inputs on fields that fail validation."""
+
+    def full_clean(self):
+        super().full_clean()
+        for name in self.errors:
+            if name in self.fields:
+                widget = self.fields[name].widget
+                # Full class names (not built from parts) so Tailwind finds them in this file.
+                error = "select-error" if isinstance(widget, forms.Select) else "input-error"
+                widget.attrs["class"] = f"{widget.attrs.get('class', '')} {error}"
+
+
+class PriceReportForm(DaisyErrorsMixin, forms.ModelForm):
     """The collector's report form. The figure and reporter come from the view, not the form."""
 
     class Meta:
@@ -40,16 +53,6 @@ class PriceReportForm(forms.ModelForm):
             stores |= Q(pk=self.instance.store_id)
         self.fields["store"].queryset = Store.objects.filter(stores)
         self.fields["store"].empty_label = "Choose a store"
-
-    def full_clean(self):
-        super().full_clean()
-        # Inline error styling for DaisyUI inputs.
-        for name in self.errors:
-            if name in self.fields:
-                widget = self.fields[name].widget
-                # Full class names (not built from parts) so Tailwind finds them in this file.
-                error = "select-error" if isinstance(widget, forms.Select) else "input-error"
-                widget.attrs["class"] = f"{widget.attrs.get('class', '')} {error}"
 
 
 class CompareForm(forms.Form):

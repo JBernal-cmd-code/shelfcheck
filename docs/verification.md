@@ -202,3 +202,57 @@ US price of $190.00 for it, from reports I added during the Phase 3 check.
 | 15 | JavaScript off, the form still works | Pass | Clicking Compare reloads the full page with the breakdown. |
 
 Phase 4 confirmed in the browser on 2026-12-05.
+
+## Phase 5: Purchases and order status (2026-12-05)
+
+Run with the seeded data (`seed_demo`), logged in as the demo collector (`demo`).
+
+### Checks
+
+| # | Check | Result | What I saw |
+|---|---|---|---|
+| 1 | "My Purchases" in the navbar, with status badges on the list | Pass | The link shows and is highlighted. Colored status badges, a Preorder badge on Maomao, and an Over estimate badge on the Reimu order. |
+| 2 | A US order goes Ordered → Shipped → Delivered without customs | Pass | A GameStop order skipped In customs, showed "added to your collection", and the item appeared in the admin. |
+| 3 | A Japan order needs a yen price | Pass | A Doorzo order with no yen price showed an error. |
+| 4 | A Japan order locks its rates | Pass | With ¥19,800 it locked 1 ¥ = $0.0062093 and 12.5%. |
+| 5 | A later import rate change doesn't alter the order | Pass | I added a 20% import rate and the order still showed 12.5%. Then I deleted the 20% rate. |
+| 6 | A shipped order can't be cancelled | Pass | The shipped Natsuki order has no Cancel button. |
+| 7 | A preorder can't ship before its release date | Pass | The preorder error showed. |
+| 8 | The over-estimate badge boundary | Pass | $110.00 on a $100 estimate shows no badge, and $110.01 shows Over estimate. |
+| 9 | Another collector opens my purchase URL | Pass | 404. |
+| 10 | Deleting a store used by a purchase in the admin | Pass | Deleting Sideshow is blocked. |
+| 11 | Placeholder thumbnails in the purchase list | **Fail → fixed** | See "UI fix: thumbnail placeholder" below. |
+| 12 | Logging a Japan purchase directly | **Changed** | See "Change: calculated estimate for Japan purchases" below. |
+
+### UI fix: thumbnail placeholder
+
+**What I saw.** In the purchase list, figures with no photo (like Ichiban Kuji Jinshi Prize B and
+Maomao 1/7) used the full-size placeholder in an 80px thumbnail. The ring was too big, and the
+type and "No photo yet" text spilled out below the box.
+
+**What we changed.**
+- `catalog/_figure_photo.html` takes a `compact=True` option. The compact placeholder is just the
+  figure icon in the type's color, sized to fit the box like a photo does, with no text.
+- The purchase list thumbnails use it. The catalog cards and detail page keep the full placeholder.
+- Test: the list's placeholder is the compact one and has no "No photo yet" or type text.
+
+### Change: calculated estimate for Japan purchases
+
+**What I saw.** Logging a Japan purchase directly meant typing the estimated USD cost by hand,
+even though the yen price was already entered and the store's fees and the rates were known.
+
+**What we changed.**
+- If the estimated cost is left blank on a Japan-store purchase, it's calculated with the BR1
+  landed cost formula: the yen price, the store's flat fee, proxy percent and default shipping, and
+  the purchase's own locked exchange and import rates. A typed estimate is kept as typed.
+- US-store purchases still need the estimate typed in ("Enter the estimated cost in US dollars for
+  a US store.").
+- Clearing the estimate when editing a Japan purchase recalculates it with the locked rates, not
+  today's.
+- Migration `collection/0002` lets the field be blank on forms. The database column still can't be
+  empty, because the value is always filled in before saving.
+- Tests: ¥19,800 at Doorzo comes out to $177.43 and matches `landed_cost()`, a typed estimate is
+  kept, a US purchase with no estimate is rejected, and a recalculation on edit uses the locked rate.
+- PRD: a new Scope Changes row.
+
+Phase 5 confirmed in the browser on 2026-12-05.

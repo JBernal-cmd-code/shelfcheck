@@ -1,0 +1,9 @@
+{% comment %}Status and over-estimate badges for a purchase. Usage: include with purchase=…{% endcomment %}
+<span class="badge
+  {% if purchase.status == 'ordered' %}badge-info
+  {% elif purchase.status == 'shipped' %}badge-primary
+  {% elif purchase.status == 'in_customs' %}badge-warning
+  {% elif purchase.status == 'delivered' %}badge-success
+  {% else %}badge-neutral{% endif %}" data-status="{{ purchase.status }}">{{ purchase.get_status_display }}</span>
+{% if purchase.is_preorder %}<span class="badge badge-outline">Preorder</span>{% endif %}
+{% if purchase.is_over_estimate %}<span class="badge badge-error" data-over-estimate>Over estimate</span>{% endif %}

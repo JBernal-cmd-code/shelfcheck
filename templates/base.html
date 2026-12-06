@@ -21,6 +21,8 @@
         <li><a href="{% url 'catalog:figure_list' %}" class="{% if current == 'figure_list' or current == 'figure_detail' %}menu-active{% endif %}"
                {% if current == 'figure_list' or current == 'figure_detail' %}aria-current="page"{% endif %}>Catalog</a></li>
         {% if user.is_authenticated %}
+          <li><a href="{% url 'collection:purchase_list' %}" class="{% if current|slice:':9' == 'purchase_' %}menu-active{% endif %}"
+                 {% if current|slice:':9' == 'purchase_' %}aria-current="page"{% endif %}>My Purchases</a></li>
           <li><span class="pointer-events-none font-semibold">{{ user.username }}</span></li>
           <li>
             <form method="post" action="{% url 'logout' %}" class="p-0">

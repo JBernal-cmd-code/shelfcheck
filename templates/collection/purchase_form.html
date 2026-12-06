@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}{% if object %}Edit purchase{% else %}Log a purchase{% endif %} · ShelfCheck{% endblock %}
+
+{% block content %}
+<a href="{% if object %}{{ object.get_absolute_url }}{% else %}{% url 'collection:purchase_list' %}{% endif %}" class="btn btn-ghost btn-sm mb-4">« Back</a>
+
+<div class="card mx-auto max-w-lg bg-base-100 shadow-sm">
+  <div class="card-body">
+    <h1 class="card-title text-2xl">{% if object %}Edit your purchase{% else %}Log a purchase{% endif %}</h1>
+    <p class="text-sm text-base-content/70">
+      Costs are in US dollars. For a Japan store, also enter the yen price; today's exchange and import rates are saved with the order, and a blank estimate is calculated for you.
+      {% if object %}The status is changed with the buttons on the purchase page.{% endif %}
+    </p>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% for error in form.non_field_errors %}
+        <div role="alert" class="alert alert-error my-4"><span class="font-medium">{{ error }}</span></div>
+      {% endfor %}
+      {% for field in form %}
+        {% if field.name == "is_preorder" %}
+          <label class="label mt-3 cursor-pointer gap-3 text-base-content">
+            {{ field }} {{ field.label }}
+          </label>
+        {% else %}
+          <fieldset class="fieldset">
+            <legend class="fieldset-legend text-base-content">{{ field.label }}</legend>
+            {{ field }}
+            {% for error in field.errors %}<p class="text-sm font-medium text-error">{{ error }}</p>{% endfor %}
+            {% if field.help_text and not field.errors %}<p class="text-xs text-base-content/70">{{ field.help_text }}</p>{% endif %}
+          </fieldset>
+        {% endif %}
+      {% endfor %}
+      <div class="mt-4 flex gap-2">
+        <button type="submit" class="btn btn-primary flex-1">{% if object %}Save changes{% else %}Log purchase{% endif %}</button>
+        <a href="{% if object %}{{ object.get_absolute_url }}{% else %}{% url 'collection:purchase_list' %}{% endif %}" class="btn btn-ghost">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

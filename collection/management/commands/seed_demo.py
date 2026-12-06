@@ -17,6 +17,7 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 
 from catalog.models import Character, Figure, ImportRate, Manufacturer, Series, Store
+from collection.models import Purchase
 from pricing.models import ExchangeRate, PriceReport
 
 JAPAN_DEFAULT_SHIPPING_YEN = Decimal(6000)  # research §3: EMS for a ~1.25 kg boxed figure
@@ -209,6 +210,67 @@ PRICE_REPORTS = [
 DEMO_EXCHANGE_RATE = (Decimal("0.0062093"), date(2026, 12, 4))
 
 
+# Demo purchases for the demo collector, one in every status (all values are demo). Japan
+# estimates are roughly what the compare page shows at the seeded rates.
+# (figure, store, order date, preorder, yen price, estimated USD, actual USD, status moves)
+_S = Purchase.Status
+PURCHASES = [
+    # US store: Shipped → Delivered without In customs (BR7).
+    (
+        FRIEREN,
+        "Sideshow",
+        date(2026, 9, 12),
+        False,
+        None,
+        "180.00",
+        "180.00",
+        [_S.SHIPPED, _S.DELIVERED],
+    ),
+    # Japan store, through customs, delivered, and more than 10% over its estimate (BR12).
+    (
+        "POP UP PARADE Reimu Hakurei",
+        "AmiAmi",
+        date(2026, 10, 5),
+        False,
+        4800,
+        "70.00",
+        "82.50",
+        [_S.SHIPPED, _S.IN_CUSTOMS, _S.DELIVERED],
+    ),
+    (
+        "Fern Luminasta",
+        "Doorzo",
+        date(2026, 11, 10),
+        False,
+        2500,
+        "57.00",
+        None,
+        [_S.SHIPPED, _S.IN_CUSTOMS],
+    ),
+    (
+        "Natsuki Koiso Prize Figure",
+        "Suruga-ya",
+        date(2026, 11, 20),
+        False,
+        3000,
+        "58.00",
+        None,
+        [_S.SHIPPED],
+    ),
+    ("Maomao 1/7 Scale Figure", "Doorzo", date(2026, 7, 15), True, 19800, "177.50", None, []),
+    (
+        "Ichiban Kuji Jinshi Prize B",
+        "GameStop",
+        date(2026, 11, 2),
+        False,
+        None,
+        "34.99",
+        None,
+        [_S.CANCELLED],
+    ),
+]
+
+
 class Command(BaseCommand):
     help = "Load demo data. Safe to run more than once."
 
@@ -221,6 +283,7 @@ class Command(BaseCommand):
         self.seed_photos()
         self.seed_collector()
         self.seed_price_reports()
+        self.seed_purchases()
         self.stdout.write(self.style.SUCCESS("Demo data is loaded."))
         self.stdout.write(f"Demo collector: {DEMO_COLLECTOR[0]} / {DEMO_COLLECTOR[1]}")
 
@@ -308,3 +371,31 @@ class Command(BaseCommand):
                 defaults={"price": Decimal(price)},
             )
             report.full_clean()
+
+    def seed_purchases(self):
+        """Natural key: collector + figure + store + order date. A new purchase goes through
+        full_clean() (so Japan purchases lock their rates) and then through the status methods,
+        so the delivered ones get their collection items. An existing one is left alone."""
+        for figure_name, store_name, ordered, preorder, yen, estimate, actual, moves in PURCHASES:
+            key = {
+                "user": self.collector,
+                "figure": Figure.objects.get(name=figure_name),
+                "store": Store.objects.get(name=store_name),
+                "order_date": ordered,
+            }
+            if Purchase.objects.filter(**key).exists():
+                continue
+            purchase = Purchase(
+                **key,
+                is_preorder=preorder,
+                yen_price=None if yen is None else Decimal(yen),
+                estimated_cost=Decimal(estimate),
+                actual_cost=None if actual is None else Decimal(actual),
+            )
+            purchase.full_clean()
+            purchase.save()
+            for status in moves:
+                if status == Purchase.Status.CANCELLED:
+                    purchase.cancel()
+                else:
+                    purchase.advance_to(status)

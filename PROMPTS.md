@@ -28,6 +28,53 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-05 — Phase 5: Purchases and order status
+
+### Prompts
+1. `/implement @prd/shelfcheck.md @plans/shelfcheck.md implement phase 5. Show me the TDD candidates to approve first, then go through RED and GREEN without stopping unless something unexpected happens.`
+2. Approved, all three. Also make sure the normal tests cover:
+   1. A preorder can't move to Shipped before the figure's release date, but can on or after it.
+   2. Cancel only works from Ordered, and Delivered and Cancelled can't change at all.
+   3. Over estimate: exactly 10% over shows no badge, just above 10% shows the badge, and no actual cost shows no badge.
+   4. Editing a Japan purchase later doesn't re-lock the rates with the new exchange rate.
+   5. The status can't be changed through the edit form, even if someone sends a status value in the POST.
+   6. A Japan purchase needs a yen price, and can't be saved when there's no exchange rate.
+   7. Another collector gets a 404 on my purchase for detail, edit, delete, advance, and cancel, and advance and cancel reject GET.
+   8. Deleting a figure or store used by a purchase is blocked.
+   9. seed_demo run twice doesn't duplicate purchases or collection items.
+3. Verified in the browser. My Purchases shows in the navbar with colored status badges, the Preorder badge on Maomao, and the Over estimate badge on the Reimu order. A GameStop order went from Ordered to Shipped to Delivered without customs, showed the added to your collection message, and the item showed up in the admin. A Doorzo order without a yen price showed an error, and with ¥19,800 it locked 1 ¥ = $0.0062093 and 12.5%. I added a 20% import rate in the admin and the order still showed 12.5%, then I deleted the 20% rate. The shipped Natsuki order has no Cancel button, and shipping a preorder before its release date showed the preorder error. An actual cost of $110.00 on a $100 estimate shows no badge and $110.01 shows Over estimate. Another user gets a 404 on my purchase URL, and deleting Sideshow in the admin is blocked.
+
+   Two fixes:
+   1. In the purchase list, the placeholder for figures with no photo doesn't fit the small thumbnail. The ring is too big and the type and "No photo yet" text spill out below it, like on the Ichiban Kuji Jinshi Prize B and Maomao rows. Make a small version for thumbnails that fits the box like the photos do, just the icon in the type's color without the text.
+   2. When I log a Japan purchase directly, I have to type the estimated USD cost myself even though I already entered the yen price. If the estimated cost is left blank on a Japan purchase, calculate it from the yen price, the store's fees and default shipping, and the locked rates using the same landed cost formula. US purchases still need the estimate typed in.
+
+   Add the Phase 5 section to docs/verification.md, write the PROMPTS.md log, and after it's saved, commit and push with the message "Phase 5: Purchases and order status".
+
+### Summary
+- **Outcome:** Built Phase 5.
+  - **Purchase model** (`collection`): collector, figure, store, order date, preorder flag, status, yen price (Japan only), estimated and actual cost in USD, and locked exchange and import rates. Figure and store use `PROTECT`.
+  - **CollectionItem model:** collector, figure (`PROTECT`), an optional one-to-one link to a purchase, date added, an optional photo, and notes. Deleting a delivered purchase keeps the item and just clears its purchase link. Collector pages for items come in Phase 6; for now they're in the admin.
+  - **Status rules (BR7–BR10):** `advance_to()` follows an `ADVANCE_MOVES` table (Ordered → Shipped, Shipped → In customs or Delivered, In customs → Delivered). `cancel()` works only from Ordered. A preorder can't ship before the figure's release date. Reaching Delivered creates exactly one collection item in the same transaction. Status isn't a form field and is read-only in the admin.
+  - **Locked rates (BR11):** `Purchase.clean()` copies the current exchange rate and import rate onto a Japan purchase only while those fields are empty, so later edits never re-lock them. US purchases clear the yen price and both rates. With no exchange rate or no import rate, a Japan purchase can't be saved and the form says why.
+  - **Calculated estimate (from the browser check):** a Japan purchase with a blank estimate gets the BR1 landed cost total, worked out from the yen price, the store's fees and default shipping, and its locked rates. US purchases still need the estimate typed in. Migration `collection/0002`.
+  - **Over estimate (BR12):** `is_over_estimate()` service. Actual must be more than estimate × 1.10.
+  - **Collector pages:** purchase list, detail, create, edit, and delete, plus POST-only advance and cancel. All of them look purchases up through the logged-in collector's own purchases, so anyone else gets a 404. The detail page shows buttons only for allowed next statuses. Rule errors show as messages and change nothing. "My Purchases" is in the navbar for logged-in users.
+  - **UI:** colored status badges, Preorder and Over estimate badges, locked rates on the detail page, and a compact icon-only placeholder for list thumbnails (from the browser check).
+  - **Shared form styling:** the DaisyUI inline error styling moved from `PriceReportForm` into a `DaisyErrorsMixin` used by both forms.
+  - **Admin:** Purchases (search, filters, Over estimate column, status and locked rates read-only) and Collection items.
+  - **Seed:** six demo purchases for the demo collector, one in every status: a US order delivered without customs, a delivered Japan order that's over estimate, In customs, Shipped, an Ordered preorder, and a Cancelled order. Status changes go through the model methods, so delivered orders get their collection items. Reruns skip existing purchases.
+  - **TDD:** three behaviors went RED then GREEN: only the BR7 table's moves are allowed (tested over every possible move), delivery creates exactly one collection item, and Japan purchases lock the rates once while US purchases leave them empty.
+  - **Tests:** 322 tests pass, Ruff is clean, and there are no missing migrations. `docs/verification.md` has the Phase 5 checks, and the PRD has a new Scope Changes row for the calculated estimate.
+- **Deviations:**
+  - I approved all three TDD candidates as proposed and added a list of 9 normal tests to cover.
+  - Claude made a few choices the plan didn't spell out: a visitor who opens advance or cancel is sent to login first (a logged-in GET gets 405), deleting a delivered purchase keeps the collection item, and the error styling became a shared mixin.
+  - After the browser check I asked for two changes: a compact thumbnail placeholder, and calculating the estimate for Japan purchases when it's left blank. The second one is a scope change and is logged in the PRD.
+- **Sideways:**
+  - The delivery test's first RED failed with `DoesNotExist` from `.get()` instead of an assertion. Claude added a count assert so it failed on an assertion. What the test checks didn't change.
+  - A shell command started with a stray `cat >` that waited on input, so it hung and was moved to the background. Nothing had been applied. Claude stopped it and reran the seed changes from a script file.
+  - One access test sent a POST to the purchase detail page, which only allows GET, so it got 405 instead of 404. The test was wrong, not the code: it now uses GET for the detail page and POST for the others.
+  - In my browser check, the full-size placeholder didn't fit the purchase list thumbnails. That's fixed with the compact version.
+
 ## 2026-12-05 — Phase 4: Exchange rate and live compare page
 
 ### Prompts

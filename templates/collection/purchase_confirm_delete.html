@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load money %}
+
+{% block title %}Delete purchase · ShelfCheck{% endblock %}
+
+{% block content %}
+<div class="card mx-auto max-w-lg bg-base-100 shadow-sm">
+  <div class="card-body">
+    <h1 class="card-title text-2xl">Delete this purchase?</h1>
+    <p>
+      <span class="font-medium">{{ object.figure.name }}</span> from {{ object.store }}, ordered
+      {{ object.order_date|date:"M j, Y" }} ({{ object.get_status_display|lower }}, estimated
+      <span class="font-bold text-accent">{{ object.estimated_cost|usd }}</span>).
+    </p>
+    {% if object.collection_item %}
+      <p class="text-sm text-base-content/70">The figure stays in your collection. Only the order record is removed.</p>
+    {% endif %}
+    <form method="post" class="mt-4 flex gap-2">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-error flex-1">Delete purchase</button>
+      <a href="{{ object.get_absolute_url }}" class="btn btn-ghost">Cancel</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -9,9 +9,12 @@ from django.core.management import call_command
 from catalog.models import Character, Figure, ImportRate, Manufacturer, Series, Store
 from catalog.views import FigureListView
 from collection.management.commands import seed_demo
+from collection.models import CollectionItem, Purchase
 from pricing.models import ExchangeRate, PriceReport
 
 SEEDED_MODELS = [
+    Purchase,
+    CollectionItem,
     Series,
     Manufacturer,
     Character,
@@ -139,3 +142,20 @@ def test_seed_demo_keeps_an_existing_rate_and_adds_none():
     call_command("seed_demo")
 
     assert list(ExchangeRate.objects.all()) == [fetched]
+
+
+@pytest.mark.django_db
+def test_seed_demo_purchases_cover_every_status_and_delivered_ones_are_collected():
+    call_command("seed_demo")
+    call_command("seed_demo")
+
+    statuses = set(Purchase.objects.values_list("status", flat=True))
+    assert statuses == set(Purchase.Status.values)
+    delivered = Purchase.objects.filter(status=Purchase.Status.DELIVERED)
+    assert CollectionItem.objects.filter(purchase__in=delivered).count() == delivered.count()
+    assert CollectionItem.objects.count() == delivered.count()
+    assert any(p.is_over_estimate for p in Purchase.objects.all())
+    japan = Purchase.objects.filter(store__region=Store.Region.JAPAN)
+    assert all(p.locked_exchange_rate and p.locked_import_rate for p in japan)
+    us = Purchase.objects.filter(store__region=Store.Region.US)
+    assert all(p.locked_exchange_rate is None for p in us)

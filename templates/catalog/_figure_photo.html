@@ -1,11 +1,20 @@
 {% comment %}
 A figure's photo, or a placeholder when it has none. Usage: include with figure=… size="h-48"
+Add compact=True for small thumbnails: the placeholder is then only the icon, sized to the box.
 Real photos sit on the light photo-panel (store photos have white backgrounds). The placeholder
 stays dark and shows a figure silhouette and the figure type, in that type's color.
 {% endcomment %}
 {% if figure.photo %}
   <div class="photo-panel flex w-full items-center justify-center {{ size|default:'h-48' }}">
     <img src="{{ figure.photo.url }}" alt="{{ figure.name }}" class="h-full w-full object-contain">
+  </div>
+{% elif compact %}
+  <div class="flex w-full items-center justify-center rounded-box border border-base-content/10 bg-base-300/60 {{ size|default:'h-20' }}
+              {% if figure.figure_type == 'scale' %}text-primary
+              {% elif figure.figure_type == 'prize' %}text-secondary
+              {% else %}text-warning{% endif %}"
+       data-placeholder data-compact data-type="{{ figure.figure_type }}" role="img" aria-label="{{ figure.name }}: no photo yet">
+    {% include "_icon.html" with name="figure" class="size-10" %}
   </div>
 {% else %}
   <div class="flex w-full items-center justify-center rounded-box border border-base-content/10 bg-base-300/60 {{ size|default:'h-48' }}"
