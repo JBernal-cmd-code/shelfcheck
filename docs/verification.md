@@ -336,3 +336,42 @@ While testing earlier phases I had archived the Frieren and Summer Wars series. 
 the admin during this check, so the dev database matches the seeded data again.
 
 Phase 6b confirmed in the browser on 2026-12-05.
+
+## Phase 7: README, final access check, and polish (2026-12-05)
+
+### Checks
+
+| # | Check | Result | What I saw |
+|---|---|---|---|
+| 1 | Open a made-up URL with `DJANGO_DEBUG=False` | Pass | The friendly 404 page shows inside the normal layout, with the navbar and a "Back to the catalog" button. |
+| 2 | Read the README | Pass | It covers what ShelfCheck is, PowerShell setup, tests and Ruff, the demo account, the walkthrough, the graded artifact table, the seed photo note, and the known limitations. |
+| 3 | README clone step | **Fixed** | It said `<repo-url>`. Now it uses the real repo, `https://github.com/JBernal-cmd-code/shelfcheck.git`. |
+| 4 | Follow the README from a fresh clone | Next | I'll run this next, in a new folder. |
+
+### Access rules table
+
+Every row of the PRD Access Rules table now has at least one test. The gaps were in the tests
+only, and no access rule was broken. The new tests are in `collection/tests/test_access_rules.py`:
+
+| Row | Tests |
+|---|---|
+| Browse, search, filter, sort / view details / compare | Visitor, collector, and admin each get the page (`test_every_role_can_…`). Visitor tests also live in `catalog` and `pricing`. |
+| Register, log in, log out | `accounts/tests/test_accounts.py`, plus `test_collector_can_log_out_and_log_back_in` |
+| Report a price | Visitor redirect and collector in `pricing/tests/test_report_views.py`; admin in `test_admin_can_report_a_price_on_the_site` |
+| Edit / delete a price report | Own only and 404 for others in `pricing/tests/test_report_views.py`; admin edits and deletes any report in the Django admin; collectors can't open the report admin |
+| "Log purchase from this estimate" | Hidden for visitors and shown for collector and admin (`test_log_purchase_link_shows_only_for_logged_in_users`); hidden with no rate in `test_compare_page.py` |
+| Purchases | Visitor redirects, own only, and 404s in `test_purchase_views.py`; admin sees every collector's purchases in the Django admin; collectors can't open it |
+| Collection items | Same pattern in `test_collection_views.py`, plus the admin changelist tests |
+| Manage catalog, stores, fees, import rates, exchange rates | Admin opens every list and add page; visitors and collectors are sent to the admin login for all of them |
+| Archive catalog entries | Admin in `test_admin_archive.py`; visitors and collectors can't archive |
+| Notes under the table | Login redirect with `?next=`, 404 for another collector's record, and staff-only admin were already tested |
+
+### Other changes
+
+- `templates/404.html` and `templates/403.html` use the base layout (the 404 page was built with TDD).
+- Settings read the secret key, debug, and allowed hosts from `.env` (`.env.example` has
+  placeholders), with built-in defaults so tests and a fresh clone still work. The old hard-coded
+  key is still in git history, so it shouldn't be reused anywhere.
+- Every write action already showed a message and every list already had an empty state.
+
+Phase 7 confirmed in the browser on 2026-12-05.

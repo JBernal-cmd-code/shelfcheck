@@ -28,6 +28,40 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-05 — Phase 7: README, final access check, and polish
+
+### Prompts
+1. `/implement @prd/shelfcheck.md @plans/shelfcheck.md implement phase 7. Show me the TDD candidates to approve first, then go through RED and GREEN without stopping unless something unexpected happens.`
+2. Approved. Also, the README is graded, so make sure it has:
+   1. What ShelfCheck is in a few sentences, and the main features.
+   2. Setup steps for Windows PowerShell from a fresh clone: uv sync, copying .env.example to .env, migrate, the Tailwind build, createsuperuser, seed_demo, fetch_rate, and runserver. Create .env.example if it doesn't exist, with placeholder values and no real secrets.
+   3. How to run the tests and the ruff checks.
+   4. The demo accounts: demo / shelfcheck-demo for a collector, and how to make an admin with createsuperuser.
+   5. A short demo walkthrough of the main workflows, including suggest a figure.
+   6. A table showing where every graded artifact lives: the proposal, research, prototype, PRD, plan, CLAUDE.md, PROMPTS.md, docs/verification.md, and REFLECTION.md, which I'll add tomorrow.
+   7. Notes that the seed photos are generated test images, and the known limitations from docs/verification.md.
+
+   After that, check every row of the PRD access table has a test and fill any gaps.
+3. Verified in the browser. With DEBUG off, a made up URL shows the friendly 404 page with the navbar and the Back to the catalog button. I read through the README and it covers setup, the demo account, the walkthrough, the artifact table, and the known limitations. One fix: the clone step still says <repo-url>, so change it to my real repo, https://github.com/JBernal-cmd-code/shelfcheck.git. Add the Phase 7 section to docs/verification.md, write the PROMPTS.md log, and after it's saved, commit and push with the message "Phase 7: README, final access check, and polish". I'm going to test the README from a fresh clone next.
+
+### Summary
+- **Outcome:** Finished Phase 7.
+  - **TDD:** Claude proposed one candidate, the friendly 404 page, and I approved it. The test went RED (Django's bare "Not Found" page) and then GREEN with `templates/404.html` in the base layout. A matching `403.html` got a normal test.
+  - **README:** written from scratch with what ShelfCheck is, its features, PowerShell setup from a fresh clone, tests and Ruff, demo accounts, an 8-step walkthrough including suggest a figure, the graded artifact table (REFLECTION.md marked as added separately), the generated seed photo note, and known limitations.
+  - **.env:** settings now read the secret key, debug, and allowed hosts from `.env` through python-dotenv (already a dependency but unused), with defaults so tests and a fresh clone work without one. Added `.env.example` with placeholders. The old hard-coded key was removed from settings but is still in git history.
+  - **Access rules:** 44 new tests in `collection/tests/test_access_rules.py` fill the gaps, mostly the collector and admin columns and the admin-only management rows. They were gaps in the tests only. No access rule was broken. `docs/verification.md` maps every row to its tests.
+  - Messages on every write action and empty states on every list already existed, so nothing changed there.
+  - 443 tests pass, Ruff is clean, and there are no missing migrations.
+- **Deviations:**
+  - I added the README requirements and the `.env` setup step on top of the plan.
+  - Claude proposed only one TDD candidate instead of three, since the rest of the phase was docs, styling, or tests that follow existing patterns.
+  - The known limitations go beyond `docs/verification.md`: Claude added four from the PRD (unverified store fees, the weekend exchange-rate lag, one import percentage, and local only).
+- **Sideways:**
+  - The first draft of the access test file ended with a placeholder test that asserted nothing useful. Claude removed it before running the tests.
+  - `python` wasn't on the PATH in the shell, so the settings edit was rerun with `uv run python`.
+  - The README clone step said `<repo-url>`. By the time Claude went to fix it, the file on disk already had the real repo URL.
+  - The fresh-clone test of the README is still to come.
+
 ## 2026-12-05 — Phase 6b: Suggest a figure
 
 ### Prompts
