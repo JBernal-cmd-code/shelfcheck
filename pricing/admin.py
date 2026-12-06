@@ -3,7 +3,7 @@ from django.contrib import admin
 from catalog.models import Store
 from catalog.money import format_usd
 
-from .models import PriceReport
+from .models import ExchangeRate, PriceReport
 
 
 @admin.register(PriceReport)
@@ -38,3 +38,18 @@ class PriceReportAdmin(admin.ModelAdmin):
         if db_field.name == "store":
             kwargs["queryset"] = Store.objects.filter(region=Store.Region.US)
         return super().formfield_for_foreignkey(db_field, request, **kwargs)
+
+
+@admin.register(ExchangeRate)
+class ExchangeRateAdmin(admin.ModelAdmin):
+    """One row per fetch; the newest is current. Add a manual rate here when the API is down and
+    nothing is saved (BR15). Edit "fetched at" to make a rate older for testing the fallback."""
+
+    list_display = ["rate_display", "rate_date", "fetched_at", "source"]
+    list_filter = ["source"]
+    date_hierarchy = "rate_date"
+    fields = ["rate", "rate_date", "fetched_at", "source"]
+
+    @admin.display(description="Rate (1 ¥ in USD)", ordering="rate")
+    def rate_display(self, obj):
+        return f"${obj.rate_display}"

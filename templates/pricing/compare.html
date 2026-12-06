@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% load money %}
+
+{% block title %}Compare costs · {{ figure.name }} · ShelfCheck{% endblock %}
+
+{% block content %}
+<a href="{{ figure.get_absolute_url }}" class="btn btn-ghost btn-sm mb-4">« Back to {{ figure.name }}</a>
+
+<div class="mb-6">
+  <p class="text-sm text-base-content/70">{{ figure.series }}</p>
+  <h1 class="text-3xl font-bold">Compare costs</h1>
+  <p class="mt-1 text-base-content/80">{{ figure.name }}: the typical US price next to the real cost of buying from Japan.</p>
+</div>
+
+<form method="get" action="{% url 'pricing:compare' figure.pk %}"
+      hx-get="{% url 'pricing:compare' figure.pk %}"
+      hx-trigger="input changed delay:300ms, change"
+      hx-target="#breakdown"
+      hx-swap="innerHTML"
+      hx-push-url="true"
+      class="mb-8 grid gap-4 rounded-box bg-base-100 p-4 shadow-sm md:grid-cols-[1fr_1fr_1fr_auto] md:items-end">
+  {% for field in form %}
+    <fieldset class="fieldset">
+      <legend class="fieldset-legend text-base-content">{{ field.label }}</legend>
+      {{ field }}
+      {% if field.help_text %}<p class="text-xs text-base-content/70">{{ field.help_text }}</p>{% endif %}
+    </fieldset>
+  {% endfor %}
+  <button type="submit" class="btn btn-primary">Compare</button>
+</form>
+
+<div id="breakdown" aria-live="polite">
+{% partialdef breakdown inline %}
+{% if form.errors %}
+  <div role="alert" class="alert alert-error mb-6">
+    <ul>
+      {% for field in form %}{% for error in field.errors %}<li class="font-medium">{{ error }}</li>{% endfor %}{% endfor %}
+      {% for error in form.non_field_errors %}<li class="font-medium">{{ error }}</li>{% endfor %}
+    </ul>
+  </div>
+{% endif %}
+
+{% if current.is_stale %}
+  <div role="alert" class="alert alert-warning mb-6" data-alert="stale-rate">
+    <span>Using last saved rate. Live rate unavailable.</span>
+  </div>
+{% endif %}
+
+<div class="grid gap-6 md:grid-cols-2" data-verdict="{{ verdict.cheaper|default:'none' }}">
+  {# US price #}
+  <section data-card="us"
+           class="card bg-base-100 shadow-sm {% if verdict.cheaper == 'us' %}border-2 border-success{% elif verdict.cheaper == 'japan' %}opacity-60{% endif %}">
+    <div class="card-body">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="card-title">US price</h2>
+        {% if verdict.cheaper == "us" %}<span class="badge badge-success">Cheaper by {{ verdict.difference|usd }}</span>{% endif %}
+        {% if verdict.cheaper == "same" %}<span class="badge badge-info">Same price</span>{% endif %}
+      </div>
+      {% if figure.typical_price is not None %}
+        <p class="text-4xl font-bold text-accent">{{ figure.typical_price|usd }}</p>
+        <p class="text-sm text-base-content/70">Typical US price, based on {{ figure.report_count }} report{{ figure.report_count|pluralize }}.</p>
+      {% else %}
+        <p class="text-base-content/80">No US price reports yet, so there's no US price to compare against.</p>
+        <a href="{% url 'pricing:report_create' figure.pk %}" class="link link-primary text-sm">Report a price</a>
+      {% endif %}
+    </div>
+  </section>
+
+  {# Japan total #}
+  <section data-card="japan"
+           class="card bg-base-100 shadow-sm {% if verdict.cheaper == 'japan' %}border-2 border-success{% elif verdict.cheaper == 'us' %}opacity-60{% endif %}">
+    <div class="card-body">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="card-title">Japan total</h2>
+        {% if verdict.cheaper == "japan" %}<span class="badge badge-success">Cheaper by {{ verdict.difference|usd }}</span>{% endif %}
+        {% if verdict.cheaper == "same" %}<span class="badge badge-info">Same price</span>{% endif %}
+      </div>
+
+      {% if current.rate is None %}
+        <div role="alert" class="alert alert-error" data-alert="no-rate">
+          <span>No exchange rate is available right now, so the Japan total can't be calculated. Try again later, or ask the admin to add a manual rate.</span>
+        </div>
+      {% elif import_rate is None %}
+        <div role="alert" class="alert alert-error" data-alert="no-import-rate">
+          <span>No import rate is set yet, so the Japan total can't be calculated. Ask the admin to add one.</span>
+        </div>
+      {% elif result %}
+        <p class="text-4xl font-bold text-accent" data-total>{{ result.total|usd }}</p>
+        <dl class="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
+          <dt>Figure ({{ form.cleaned_data.yen_price|yen }})</dt>
+          <dd class="text-right font-medium">{{ result.figure_usd|usd }}</dd>
+          <dt>Proxy fee at {{ store.name }} ({{ store.flat_fee_yen|yen }} + {{ store.proxy_percent|percent }})</dt>
+          <dd class="text-right font-medium">{{ result.proxy_fee|usd }}</dd>
+          <dt>Shipping ({{ shipping_yen|yen }}{% if shipping_overridden %}, your quote{% else %}, {{ store.name }} default{% endif %})</dt>
+          <dd class="text-right font-medium">{{ result.shipping|usd }}</dd>
+          <dt>Import fee ({{ import_rate.rate_percent|percent }} of the figure price)</dt>
+          <dd class="text-right font-medium">{{ result.import_fee|usd }}</dd>
+          <dt class="border-t border-base-300 pt-1 font-bold">Total</dt>
+          <dd class="border-t border-base-300 pt-1 text-right font-bold">{{ result.total|usd }}</dd>
+        </dl>
+      {% else %}
+        <p class="text-base-content/80">Enter a yen price and pick a store to see the full cost from Japan.</p>
+      {% endif %}
+
+      {% if current.rate %}
+        <p class="mt-2 text-xs text-base-content/70" data-rate>Rate: 1 ¥ = ${{ current.rate.rate_display }} as of {{ current.rate.rate_date|date:"M j, Y" }}</p>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endpartialdef %}
+</div>
+{% endblock %}

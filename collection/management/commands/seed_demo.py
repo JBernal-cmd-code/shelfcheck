@@ -17,7 +17,7 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 
 from catalog.models import Character, Figure, ImportRate, Manufacturer, Series, Store
-from pricing.models import PriceReport
+from pricing.models import ExchangeRate, PriceReport
 
 JAPAN_DEFAULT_SHIPPING_YEN = Decimal(6000)  # research §3: EMS for a ~1.25 kg boxed figure
 
@@ -204,6 +204,11 @@ PRICE_REPORTS = [
 ]
 
 
+# research Appendix A: the ECB rate Frankfurter returned on 2026-12-05. Seeded as a manual rate
+# only when no rate is saved, so the compare page works offline. A newer rate is never replaced.
+DEMO_EXCHANGE_RATE = (Decimal("0.0062093"), date(2026, 12, 4))
+
+
 class Command(BaseCommand):
     help = "Load demo data. Safe to run more than once."
 
@@ -211,6 +216,7 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         self.seed_stores()
         self.seed_import_rates()
+        self.seed_exchange_rate()
         self.seed_catalog()
         self.seed_photos()
         self.seed_collector()
@@ -242,6 +248,14 @@ class Command(BaseCommand):
                 effective_date=effective_date, defaults={"rate_percent": percent, "note": note}
             )
             rate.full_clean()
+
+    def seed_exchange_rate(self):
+        if ExchangeRate.objects.exists():
+            return
+        rate, rate_date = DEMO_EXCHANGE_RATE
+        saved = ExchangeRate(rate=rate, rate_date=rate_date, source=ExchangeRate.Source.MANUAL)
+        saved.full_clean()
+        saved.save()
 
     def seed_catalog(self):
         series = {name: Series.objects.get_or_create(name=name)[0] for name in SERIES}

@@ -24,8 +24,9 @@
       {% endif %}
     </div>
 
-    <div class="rounded-box bg-base-100 p-4 shadow-sm">
-      {% include "catalog/_typical_price.html" with figure=figure %}
+    <div class="flex flex-wrap items-center justify-between gap-4 rounded-box bg-base-100 p-4 shadow-sm">
+      <div>{% include "catalog/_typical_price.html" with figure=figure %}</div>
+      <a href="{% url 'pricing:compare' figure.pk %}" class="btn btn-primary">Compare costs</a>
     </div>
 
     <dl class="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 rounded-box bg-base-100 p-4 shadow-sm">

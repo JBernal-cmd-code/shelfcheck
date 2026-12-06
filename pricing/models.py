@@ -59,3 +59,39 @@ class PriceReport(models.Model):
         return services.is_marked_up(
             self.price, self.figure.typical_price, self.figure.report_count
         )
+
+
+class ExchangeRate(models.Model):
+    """One saved JPY → USD rate. One row per fetch; the newest fetched row is current (BR15)."""
+
+    class Source(models.TextChoices):
+        API = "api", "Frankfurter API"
+        MANUAL = "manual", "Manual"
+
+    rate = models.DecimalField(
+        "rate (1 ¥ in USD)",
+        max_digits=12,
+        decimal_places=8,
+        validators=[
+            MinValueValidator(Decimal("0.00000001"), message="Enter a rate greater than 0.")
+        ],
+        help_text="How many US dollars one yen buys, e.g. 0.0062093.",
+    )
+    rate_date = models.DateField(help_text="The day the rate is for (the API's date).")
+    fetched_at = models.DateTimeField(
+        default=timezone.now,
+        help_text="When the rate was saved. Rates older than 24 hours are refreshed when needed.",
+    )
+    source = models.CharField(max_length=10, choices=Source.choices, default=Source.MANUAL)
+
+    class Meta:
+        ordering = ["-fetched_at", "-pk"]
+        get_latest_by = ["fetched_at", "pk"]
+
+    def __str__(self):
+        return f"1 ¥ = ${self.rate_display} as of {self.rate_date} ({self.get_source_display()})"
+
+    @property
+    def rate_display(self):
+        """0.00620930 → 0.0062093, never in scientific notation."""
+        return f"{self.rate.normalize():f}"

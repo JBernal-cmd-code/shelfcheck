@@ -28,6 +28,54 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-05 — Phase 4: Exchange rate and live compare page
+
+### Prompts
+1. `/implement @prd/shelfcheck.md @plans/shelfcheck.md implement phase 4. Show me the TDD candidates to approve first, then go through RED and GREEN without stopping unless something unexpected happens.`
+2. Approved, all three. For the landed cost tests, also add one using the worked example from research.md Appendix B: ¥19,800 at a rate of 0.0062093, no proxy fee, ¥5,990 shipping, and a 12.5% import rate should come out to about $175.50.
+
+   Also make sure the normal tests cover:
+   1. The current import rate ignores rows with an effective date in the future.
+   2. The compare page saves nothing to the database.
+   3. A yen price of 0, a negative number, or letters shows an error instead of crashing.
+   4. Only Japan stores that aren't archived show up in the store list.
+   5. The cheaper verdict works both ways, US cheaper and Japan cheaper, and there's no verdict when the figure has no US reports.
+   6. The stale rate warning shows when the fetch fails, and the no rate message shows when there's no rate at all.
+   7. The fetch uses a timeout and parses the rate as a Decimal.
+   8. seed_demo run twice adds at most one manual rate.
+3. Verified in the browser. From a figure page, Compare costs opens the compare page, and the breakdown updates as I type without reloading. Switching to Doorzo shows the ¥300 + 0% proxy fee, and a shipping override shows as "your quote". With AmiAmi and ¥19,800, the Japan total is $175.57, which adds up line by line, and it's cheaper than the $190.00 US price, so the Japan card has the green border and "Cheaper by $14.43". The rate line reads 1 ¥ = $0.0062093 as of Dec 4, 2026. 0, -5, and abc all show errors, and a figure with no reports has no verdict.
+
+   fetch_rate saved a new rate, but the date stayed Dec 4 because the ECB doesn't publish on weekends. With Wi-Fi off, it showed a clear error instead of crashing. With Wi-Fi off and the newest rate set to two days old, the page showed the stale rate warning. With Wi-Fi on, deleting every rate made the page fetch a new one automatically. With Wi-Fi off, deleting every rate showed the no-rate message on the Japan card and the catalog still worked. With JavaScript off, clicking Compare reloads the full page with the breakdown.
+
+   Add the Phase 4 section to docs/verification.md, write the PROMPTS.md log, and after it's saved, commit and push with the message "Phase 4: Exchange rate and live compare page".
+
+### Summary
+- **Outcome:** Built Phase 4.
+  - **ExchangeRate model** (`pricing`): rate (`max_digits=12, decimal_places=8`, must be above 0), rate date, fetched at, and source (API or manual). One row per fetch, and the newest fetched row is current.
+  - **Fetch:** `fetch_frankfurter_rate()` is the single network call. It calls `https://api.frankfurter.dev/v1/latest?base=JPY&symbols=USD` with a 5-second timeout and parses the JSON with `Decimal`. A bad reply (HTTP error, not JSON, a missing or zero rate, a bad date) raises an error that the caller catches.
+  - **Current rate (BR15):** `get_current_rate()` uses the newest saved rate if it's under 24 hours old. Otherwise it fetches and saves a new row. If the fetch fails, it falls back to the last saved rate marked stale, or to no rate when nothing is saved.
+  - **Import rate (BR16):** `ImportRate.current()` returns the newest rate dated on or before today, so a future-dated row waits for its day.
+  - **Landed cost (BR1):** `landed_cost()` returns every line item. The import fee is on the figure price only. Each line is rounded to cents, and the total is the sum of the rounded lines, so the breakdown always adds up on screen. The Appendix B example comes out to exactly $175.50.
+  - **Compare page** at `/figures/<pk>/compare/`: a GET form with a yen price, a non-archived Japan store, and an optional shipping override. It shows US price and Japan total cards. The cheaper card gets a green border and a "Cheaper by $X" badge, and the other is faded. Equal prices show "Same price". With no US reports there is no verdict. The page always shows the rate line ("1 ¥ = $0.0062093 as of Dec 4, 2026"), plus a stale-rate warning, a no-rate message, or a no-import-rate message when they apply. Bad input shows errors in the breakdown. The page saves nothing.
+  - **HTMX:** the form uses `hx-get` with `input changed delay:300ms, change`. HTMX requests get only the `breakdown` partial (a Django 6 template partial), and `hx-push-url` keeps the inputs in the address bar. Without JavaScript the form works as a normal GET.
+  - **Admin and command:** an Exchange rates admin for adding manual rates (staff only), and `manage.py fetch_rate` to fetch and save a rate on demand.
+  - **Seed:** `seed_demo` adds the manual rate 0.0062093 dated 2026-12-04, but only when no rate is saved.
+  - **Formatting:** new `yen` (`¥19,800`) and `percent` (`12.5%`) template filters. The percent filter avoids `Decimal("10.00").normalize()` showing as `1E+1`.
+  - **Detail page:** a "Compare costs" button next to the typical price.
+  - **TDD:** three behaviors went RED then GREEN: the itemized landed cost with the import fee on the figure price only, the failed-fetch fallback to the last saved rate marked stale, and the HTMX request getting only the breakdown partial.
+  - **Tests:** 228 tests pass, Ruff is clean, and there are no missing migrations. `docs/verification.md` has the Phase 4 checks.
+- **Deviations:**
+  - I approved all three TDD candidates as proposed, and added the Appendix B worked example plus a list of normal tests to cover.
+  - The research says "about $175.50". Claude chose to round each line to cents and add up the rounded lines, which makes it exactly $175.50 and keeps the on-screen breakdown adding up. Without that, the total would round to $175.51.
+  - Claude added a few things the plan didn't list: a message when no import rate is in effect, a "Same price" state, `hx-push-url`, and the `yen` and `percent` filters.
+- **Sideways:**
+  - `python` isn't on PATH in this shell, so a first edit script didn't run. The landed-cost GREEN step was redone with the Edit tool, and later commands used `uv run python`.
+  - Claude's first draft of the `fetch_rate` command had a leftover `if False` branch. It was rewritten cleanly before any test ran.
+  - One compare test failed because it looked for "can't" in the HTML, where the apostrophe is escaped. The test was changed to match "be negative". Only the matched text changed, not what the test checks.
+  - A shell smoke check failed on a regex inside a bash string and was rerun from a script file.
+  - In my browser check, Frieren's Japan total was $175.57, not $175.50. That's expected: AmiAmi's seeded shipping is ¥6,000, while Appendix B uses ¥5,990. The US price was $190.00 because of my own Phase 3 reports.
+  - `fetch_rate` kept the Dec 4 date because the ECB doesn't publish on weekends. That's expected, not a bug.
+
 ## 2026-12-05 — Phase 3: Price reports, typical price, and markup flag
 
 ### Prompts

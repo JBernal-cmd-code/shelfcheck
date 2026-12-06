@@ -4,6 +4,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.urls import reverse
+from django.utils import timezone
 
 NOT_NEGATIVE = MinValueValidator(Decimal(0))
 
@@ -189,6 +190,16 @@ class ImportRate(models.Model):
 
     def __str__(self):
         return f"{self.rate_percent:.2f}% from {self.effective_date}"
+
+    @classmethod
+    def current(cls):
+        """BR16: the rate with the latest effective date on or before today (local time).
+        A row dated in the future waits until its day. None when no rate applies yet."""
+        return (
+            cls.objects.filter(effective_date__lte=timezone.localdate())
+            .order_by("-effective_date")
+            .first()
+        )
 
     @property
     def fraction(self):

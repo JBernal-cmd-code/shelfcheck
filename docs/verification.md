@@ -175,3 +175,30 @@ shows a green check.
 
 Phase 3 confirmed in the browser on 2026-12-05. The comma fix is covered by tests and still needs
 a quick look in the browser.
+
+## Phase 4: Exchange rate and live compare page (2026-12-05)
+
+Run with the seeded data (`seed_demo`) on Frieren 1/7 Scale Figure. My dev database has a typical
+US price of $190.00 for it, from reports I added during the Phase 3 check.
+
+### Checks
+
+| # | Check | Result | What I saw |
+|---|---|---|---|
+| 1 | "Compare costs" on the figure page opens the compare page | Pass | The button opens the figure's compare page. |
+| 2 | The breakdown updates while typing, with no page reload | Pass | It updates as I type. |
+| 3 | Switching stores changes the fees | Pass | Doorzo shows the "¥300 + 0%" proxy fee. |
+| 4 | A shipping override replaces the store default | Pass | The shipping line shows "your quote". |
+| 5 | The AmiAmi total at ¥19,800 adds up line by line | Pass | $175.57, which adds up line by line (with AmiAmi's seeded ¥6,000 shipping; the Appendix B example with ¥5,990 is $175.50 and is tested). |
+| 6 | The cheaper card is highlighted, with the difference | Pass | Japan beats the $190.00 US price, so the Japan card has the green border and "Cheaper by $14.43". |
+| 7 | The rate line shows the rate and its date | Pass | "1 ¥ = $0.0062093 as of Dec 4, 2026". |
+| 8 | Bad yen prices show an error, not a crash | Pass | 0, -5, and abc all show errors. |
+| 9 | A figure with no US reports has no verdict | Pass | No verdict is shown. |
+| 10 | `fetch_rate` saves a new rate | Pass | A new rate was saved. The date stayed Dec 4 because the ECB doesn't publish on weekends. |
+| 11 | `fetch_rate` with Wi-Fi off | Pass | A clear error, no crash. |
+| 12 | Wi-Fi off and the newest rate two days old shows the stale warning | Pass | The stale rate warning shows. |
+| 13 | Wi-Fi on, every rate deleted: a new rate is fetched | Pass | The page fetched a new rate automatically. |
+| 14 | Wi-Fi off, every rate deleted: the no-rate message, and the rest of the site works | Pass | The Japan card shows the no-rate message, and the catalog still works. |
+| 15 | JavaScript off, the form still works | Pass | Clicking Compare reloads the full page with the breakdown. |
+
+Phase 4 confirmed in the browser on 2026-12-05.

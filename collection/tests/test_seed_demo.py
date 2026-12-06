@@ -1,3 +1,4 @@
+from datetime import date
 from decimal import Decimal
 from io import StringIO
 
@@ -8,9 +9,18 @@ from django.core.management import call_command
 from catalog.models import Character, Figure, ImportRate, Manufacturer, Series, Store
 from catalog.views import FigureListView
 from collection.management.commands import seed_demo
-from pricing.models import PriceReport
+from pricing.models import ExchangeRate, PriceReport
 
-SEEDED_MODELS = [Series, Manufacturer, Character, Figure, Store, ImportRate, PriceReport]
+SEEDED_MODELS = [
+    Series,
+    Manufacturer,
+    Character,
+    Figure,
+    Store,
+    ImportRate,
+    PriceReport,
+    ExchangeRate,
+]
 
 
 def row_counts():
@@ -107,3 +117,25 @@ def test_seed_demo_collector_can_log_in(client):
     call_command("seed_demo")
     username, password = seed_demo.DEMO_COLLECTOR
     assert client.login(username=username, password=password)
+
+
+@pytest.mark.django_db
+def test_seed_demo_adds_at_most_one_manual_rate():
+    call_command("seed_demo")
+    call_command("seed_demo")
+
+    saved = ExchangeRate.objects.get()
+    assert saved.rate == Decimal("0.0062093")
+    assert saved.rate_date.isoformat() == "2026-12-04"
+    assert saved.source == ExchangeRate.Source.MANUAL
+
+
+@pytest.mark.django_db
+def test_seed_demo_keeps_an_existing_rate_and_adds_none():
+    fetched = ExchangeRate.objects.create(
+        rate=Decimal("0.0063"), rate_date=date(2026, 12, 7), source=ExchangeRate.Source.API
+    )
+
+    call_command("seed_demo")
+
+    assert list(ExchangeRate.objects.all()) == [fetched]

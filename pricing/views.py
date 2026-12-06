@@ -1,11 +1,12 @@
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.shortcuts import get_object_or_404
+from django.shortcuts import get_object_or_404, render
 from django.views.generic import CreateView, DeleteView, UpdateView
 
-from catalog.models import Figure
+from catalog.models import Figure, ImportRate
 
-from .forms import PriceReportForm
+from . import services
+from .forms import CompareForm, PriceReportForm
 from .models import PriceReport
 
 
@@ -62,3 +63,41 @@ class ReportDeleteView(OwnReportMixin, DeleteView):
     def form_valid(self, form):
         messages.success(self.request, "Your price report was deleted.")
         return super().form_valid(form)
+
+
+def compare(request, pk):
+    """BR1/BR15/BR17: the US price next to the itemized Japan total. Calculates only, so visitors
+    can use it. HTMX requests get just the breakdown partial."""
+    figure = get_object_or_404(Figure.objects.select_related("series"), pk=pk)
+    form = CompareForm(request.GET if "yen_price" in request.GET else None)
+    current = services.get_current_rate()
+    import_rate = ImportRate.current()
+
+    result = store = shipping_yen = None
+    if form.is_valid() and current.rate is not None and import_rate is not None:
+        store = form.cleaned_data["store"]
+        override = form.cleaned_data["shipping_yen"]
+        shipping_yen = store.default_shipping_yen if override is None else override
+        result = services.landed_cost(
+            form.cleaned_data["yen_price"],
+            current.rate.rate,
+            flat_fee_yen=store.flat_fee_yen,
+            proxy_percent=store.proxy_percent,
+            shipping_yen=shipping_yen,
+            import_percent=import_rate.rate_percent,
+        )
+
+    context = {
+        "figure": figure,
+        "form": form,
+        "current": current,
+        "import_rate": import_rate,
+        "result": result,
+        "store": store,
+        "shipping_yen": shipping_yen,
+        "shipping_overridden": result is not None and form.cleaned_data["shipping_yen"] is not None,
+        "verdict": services.compare_routes(figure.typical_price, result and result.total),
+    }
+    # Django 6 template partial: HTMX swaps only the breakdown, so only that is rendered.
+    template = "pricing/compare.html#breakdown" if request.htmx else "pricing/compare.html"
+    return render(request, template, context)
