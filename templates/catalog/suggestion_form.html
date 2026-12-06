@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}Suggest a figure · ShelfCheck{% endblock %}
+
+{% block content %}
+<a href="{% url 'catalog:figure_list' %}" class="btn btn-ghost btn-sm mb-4">« Back to the catalog</a>
+
+<div class="card mx-auto max-w-lg bg-base-100 shadow-sm">
+  <div class="card-body">
+    <h1 class="card-title text-2xl">Suggest a figure</h1>
+    <p class="text-sm text-base-content/70">
+      Can't find a figure in the catalog? Send it to the admin. Once it's approved, everyone can compare it, report prices, and add it to their collection.
+      Until then only you can see it, under <a href="{% url 'catalog:suggestion_list' %}" class="link link-primary">My suggestions</a>.
+    </p>
+    <form method="post" enctype="multipart/form-data" novalidate>
+      {% csrf_token %}
+      {% for error in form.non_field_errors %}
+        <div role="alert" class="alert alert-error my-4"><span class="font-medium">{{ error }}</span></div>
+      {% endfor %}
+      {% for field in form %}
+        <fieldset class="fieldset"{% if field.name == "series_new" or field.name == "manufacturer_new" %} data-other-box{% endif %}>
+          <legend class="fieldset-legend text-base-content">{{ field.label }}</legend>
+          {{ field }}
+          {% for error in field.errors %}<p class="text-sm font-medium text-error">{{ error }}</p>{% endfor %}
+          {% if field.help_text and not field.errors %}<p class="text-xs text-base-content/70"{% if field.name == "series_new" or field.name == "manufacturer_new" %} data-nojs-note{% endif %}>{{ field.help_text }}</p>{% endif %}
+        </fieldset>
+      {% endfor %}
+      <div class="mt-4 flex gap-2">
+        <button type="submit" class="btn btn-primary flex-1">Send suggestion</button>
+        <a href="{% url 'catalog:figure_list' %}" class="btn btn-ghost">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  // Show each "new name" box only when "Other (type a new one)" is picked. A hidden box is also
+  // disabled, so a name typed before switching back to the list isn't sent. Without JavaScript
+  // nothing here runs: the boxes stay visible with their "leave it blank" note.
+  document.querySelectorAll("[data-other-select]").forEach((select) => {
+    const input = document.querySelector(`[data-other-input="${select.dataset.otherSelect}"]`);
+    const box = input.closest("fieldset");
+    const note = box.querySelector("[data-nojs-note]");
+    if (note) note.hidden = true;
+    const sync = () => {
+      const other = select.value === "__other__";
+      box.hidden = !other;
+      input.disabled = !other;
+      if (other && document.activeElement === select) input.focus();
+    };
+    select.addEventListener("change", sync);
+    sync();
+  });
+</script>
+{% endblock %}

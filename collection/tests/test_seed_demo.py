@@ -6,7 +6,15 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 
-from catalog.models import Character, Figure, ImportRate, Manufacturer, Series, Store
+from catalog.models import (
+    Character,
+    Figure,
+    FigureSuggestion,
+    ImportRate,
+    Manufacturer,
+    Series,
+    Store,
+)
 from catalog.views import FigureListView
 from collection.management.commands import seed_demo
 from collection.models import CollectionItem, Purchase
@@ -14,6 +22,7 @@ from collection.services import store_has_fee_warning
 from pricing.models import ExchangeRate, PriceReport
 
 SEEDED_MODELS = [
+    FigureSuggestion,
     Purchase,
     CollectionItem,
     Series,
@@ -181,3 +190,14 @@ def test_seed_demo_adds_a_figure_directly_to_the_collection():
     assert [(i.figure.name, i.user.username) for i in direct] == [
         (name, username) for name, _, _ in seed_demo.DIRECT_ITEMS
     ]
+
+
+@pytest.mark.django_db
+def test_seed_demo_adds_one_pending_and_one_rejected_suggestion_and_no_figures_for_them():
+    call_command("seed_demo")
+    call_command("seed_demo")
+
+    statuses = sorted(FigureSuggestion.objects.values_list("status", flat=True))
+    assert statuses == ["pending", "rejected"]
+    names = [name for name, *_ in seed_demo.SUGGESTIONS]
+    assert not Figure.objects.filter(name__in=names).exists()

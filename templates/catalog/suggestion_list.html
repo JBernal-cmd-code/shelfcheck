@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}My suggestions · ShelfCheck{% endblock %}
+
+{% block content %}
+<div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+  <div>
+    <h1 class="text-3xl font-bold">My suggestions</h1>
+    <p class="text-sm text-base-content/70">Figures you asked the admin to add. Only you can see them.</p>
+  </div>
+  <a href="{% url 'catalog:suggestion_create' %}" class="btn btn-primary">Suggest a figure</a>
+</div>
+
+{% if suggestions %}
+  <ul class="space-y-3">
+    {% for suggestion in suggestions %}
+      <li data-suggestion="{{ suggestion.pk }}" class="flex flex-wrap items-center gap-4 rounded-box bg-base-100 p-4 shadow-sm">
+        <div class="w-20 shrink-0">{% include "catalog/_figure_photo.html" with figure=suggestion size="h-20" compact=True %}</div>
+        <div class="min-w-0 flex-1">
+          <p class="text-xs text-base-content/70">{{ suggestion.series_name }} · {{ suggestion.manufacturer_name }}</p>
+          <p class="truncate text-lg font-semibold">{{ suggestion.name }}</p>
+          <p class="text-sm text-base-content/70">{{ suggestion.get_figure_type_display }} · release {{ suggestion.release_date|date:"M j, Y" }} · sent {{ suggestion.created_at|date:"M j, Y" }}</p>
+        </div>
+        <div class="flex flex-col items-end gap-2">
+          {% if suggestion.status == "pending" %}
+            <span class="badge badge-warning">Pending</span>
+            <span class="text-xs text-base-content/70">Waiting for the admin</span>
+          {% elif suggestion.status == "approved" %}
+            <span class="badge badge-success">Approved</span>
+            {% if suggestion.figure %}<a href="{{ suggestion.figure.get_absolute_url }}" class="link link-primary text-sm">View in the catalog</a>{% endif %}
+          {% else %}
+            <span class="badge badge-error">Rejected</span>
+          {% endif %}
+        </div>
+      </li>
+    {% endfor %}
+  </ul>
+
+  {% if is_paginated %}
+    <div class="join mt-6 flex justify-center">
+      {% if page_obj.has_previous %}<a class="btn join-item" href="?page={{ page_obj.previous_page_number }}">«</a>{% endif %}
+      <span class="btn join-item pointer-events-none">Page {{ page_obj.number }} of {{ paginator.num_pages }}</span>
+      {% if page_obj.has_next %}<a class="btn join-item" href="?page={{ page_obj.next_page_number }}">»</a>{% endif %}
+    </div>
+  {% endif %}
+{% else %}
+  <div class="rounded-box bg-base-100 p-10 text-center shadow-sm">
+    <p class="text-lg font-semibold">No suggestions yet</p>
+    <p class="mt-1 text-base-content/70">If a figure you want isn't in the catalog, suggest it and the admin will review it.</p>
+    <a href="{% url 'catalog:suggestion_create' %}" class="btn btn-primary mt-4">Suggest a figure</a>
+  </div>
+{% endif %}
+{% endblock %}

@@ -3,9 +3,17 @@
 {% block title %}Catalog · ShelfCheck{% endblock %}
 
 {% block content %}
-<div class="mb-6">
-  <h1 class="text-3xl font-bold">Figure catalog</h1>
-  <p class="mt-1 text-base-content/80">Typical US prices from collector reports. Open a figure to see its details.</p>
+<div class="mb-6 flex flex-wrap items-end justify-between gap-3">
+  <div>
+    <h1 class="text-3xl font-bold">Figure catalog</h1>
+    <p class="mt-1 text-base-content/80">Typical US prices from collector reports. Open a figure to see its details.</p>
+  </div>
+  {% if user.is_authenticated %}
+    <div class="flex gap-2">
+      <a href="{% url 'catalog:suggestion_list' %}" class="btn btn-ghost btn-sm">My suggestions</a>
+      <a href="{% url 'catalog:suggestion_create' %}" class="btn btn-outline btn-sm" data-suggest-link>Suggest a figure</a>
+    </div>
+  {% endif %}
 </div>
 
 <form method="get" action="{% url 'catalog:figure_list' %}"
@@ -55,7 +63,13 @@
   <div class="rounded-box bg-base-100 p-10 text-center shadow-sm">
     <p class="text-lg font-semibold">No figures match.</p>
     <p class="mt-1 text-base-content/70">Try a different search or clear the filters.</p>
-    <a href="{% url 'catalog:figure_list' %}" class="btn btn-primary btn-sm mt-4">Clear filters</a>
+    <div class="mt-4 flex flex-wrap justify-center gap-2">
+      <a href="{% url 'catalog:figure_list' %}" class="btn btn-ghost btn-sm">Clear filters</a>
+      {% if form.cleaned_data.q %}
+        <a href="{% url 'catalog:suggestion_create' %}?name={{ form.cleaned_data.q|urlencode }}"
+           class="btn btn-primary btn-sm" data-suggest-empty>Not in the catalog? Suggest “{{ form.cleaned_data.q }}”</a>
+      {% endif %}
+    </div>
   </div>
 {% endif %}
 {% endblock %}

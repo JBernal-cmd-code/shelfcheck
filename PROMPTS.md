@@ -28,6 +28,47 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-05 — Phase 6b: Suggest a figure
+
+### Prompts
+The feature request ("Add a 'Suggest a figure' feature…") and my approval of option B are prompts 3 and 4 of this session, recorded in the Phase 6 entry below. The prompts after the Phase 6 commit:
+
+1. While testing the suggest form I found a UI problem. The Series and Manufacturer boxes use the browser's built in suggestion list. It floats off to the left instead of lining up under the box and uses a plain gray style that doesn't match the rest of the app.
+
+   Change both to regular dropdowns like the Type field, listing the existing series and manufacturers that aren't archived. Add an "Other (type a new one)" option at the bottom. When someone picks it, show a text box under the dropdown for the new name, and hide it again if they pick an existing one. It should still work without JavaScript, so if JavaScript is off, show the text box all the time with a note to leave it blank when picking from the list. Keep the approve logic the same so existing names are reused and new ones are created on approval. Update the tests for this.
+2. Verified in the browser. Series and Manufacturer are now regular dropdowns that match Type, picking Other shows the new name box and picking an existing name hides it, and Other with nothing typed shows the error. I suggested Momo Popup Parade with a new Dandadan series and it showed as Pending with the success message. It stayed out of the catalog search and the collection and purchase figure lists, and both forms have the Suggest a figure link. Suggesting Frieren 1/7 Scale Figure in its series said it's already in the catalog, and sending Momo again said already suggested. In the admin I fixed the name and approved it, and it showed up in the catalog under the new Dandadan series with a working Compare costs page, and My suggestions showed Approved with the catalog link. Rejecting Himmel and a typo suggestion showed them as Rejected with read only fields. Approving them again gave an error for each and no duplicate. With JavaScript off, both new name boxes show with the note, and picking a series and typing a name gives the leave this blank error. Another user sees no suggestions.
+
+   One limitation I found: the duplicate check only catches exact names, so "Frieren 1/7 Scale Figur" with a missing e got through as a new suggestion. The admin review catches it, so I'm leaving it, but add it as a known limitation in docs/verification.md. Also note that I unarchived the Frieren and Summer Wars series I had archived while testing earlier phases.
+
+   Add the Phase 6b section to docs/verification.md, write the PROMPTS.md log, and after it's saved, commit and push with the message "Phase 6b: Suggest a figure".
+
+### Summary
+- **Outcome:** Built "Suggest a figure", added to the plan as Phase 6b between Phases 6 and 7.
+  - **FigureSuggestion model** (`catalog`, migration `0004`): collector, name, series and manufacturer names, comma-separated characters, type, release date, optional photo, status (Pending / Approved / Rejected, not editable), and a link to the figure created on approval. A suggestion isn't a `Figure`, so a pending or rejected one can't appear in the catalog, search, compare, price reports, purchases, or the collection.
+  - **State rules:** `approve()` creates the catalog figure, reusing existing series, manufacturers, and characters by name (ignoring case and extra spaces, archived ones included since names are unique), creating missing ones, and carrying the photo over. It fails if the figure is already in the catalog. `approve()` and `reject()` both work only on pending suggestions.
+  - **Submitting:** `model.clean()` catches a figure already in the catalog and the same collector's own pending duplicate. Another collector can suggest the same figure, and the admin sorts it out.
+  - **Collector pages:** Suggest a figure (`/suggestions/new/`) and My suggestions (`/suggestions/`), which shows each suggestion's status, with a catalog link once approved. Only the collector's own suggestions are ever listed.
+  - **Form (from the browser check):** Series and Manufacturer are dropdowns of existing non-archived names plus "Other (type a new one)", which shows a new-name box. Without JavaScript the box is always shown with a note. The form turns each pair back into the suggestion's name fields, so the approve logic didn't change.
+  - **Admin:** a status filter, "Approve selected" and "Reject selected" actions that report each suggestion they skip, editable fields while pending, read-only after review, and no Add button (the admin adds figures directly under Figures).
+  - **Links:** "Suggest a figure" and "My suggestions" on the catalog page for logged-in users, a "Suggest" link with the name filled in on an empty search, and a link under the figure picker on the purchase and collection forms.
+  - **Seed:** one pending and one rejected suggestion for the demo collector.
+  - **Docs:** a PRD Scope Changes row, a Phase 6b section in the plan (with its URLs in the URL table), and a Phase 6b section in `docs/verification.md` with the known near-duplicate limitation.
+  - **TDD:** two behaviors went RED then GREEN: `approve()` creates the catalog figure with name matching, and only pending suggestions can be approved or rejected.
+  - **Tests:** 397 tests pass, Ruff is clean, and there are no missing migrations.
+- **Deviations:**
+  - Claude asked whether to use a pending flag on `Figure` (option A) or a separate suggestion model (option B) and recommended B. I chose B because a pending suggestion can't leak into any page if it isn't a real figure yet, and the admin can fix typos before approving.
+  - Claude added a few things I didn't ask for: the duplicate checks on submit, read-only reviewed suggestions, no Add button for suggestions in the admin, a "Suggest" link on the purchase form as well as the collection form, and seeded suggestions.
+  - Claude dropped its own idea of opening the admin list on Pending by default, because it would have made the filter's "All" link unreachable. The status filter covers filtering by pending.
+  - After my browser check I asked to replace the browser's suggestion list with dropdowns plus an "Other" box that also works without JavaScript. Claude made picking a name and also typing one an error, instead of guessing which one was meant.
+  - I chose to leave near-duplicate names (like a missing letter) to the admin review and logged it as a known limitation.
+- **Sideways:**
+  - The first `approve()` RED failed with `DoesNotExist` from `.get()` instead of an assertion. Claude added an existence assert so it failed on an assertion. What the test checks didn't change.
+  - During cycle 1's GREEN, Claude also wrote the "only pending" check that belonged to cycle 2. It noticed and took the check back out so cycle 2's RED was real.
+  - The empty-search link first used `?{% querystring %}`, which would have made `??name=` because the tag adds its own `?`. It was switched to `urlencode` before any test ran.
+  - The test that compares an approved figure tried to fetch a live exchange rate, and pytest-socket blocked it. `catalog` tests can't import `pricing` to save a rate, so that test moved to `collection/tests/test_suggested_figures.py`.
+  - A no-JavaScript test counted `data-nojs-note` three times because the script's own selector matched. It now counts the attribute on the element. What the test checks didn't change.
+  - In my browser check, the browser's suggestion list floated off to the left and didn't match the app's style. That's fixed with the dropdowns, and I confirmed it in the browser.
+
 ## 2026-12-05 — Phase 6: Collection, store fee warning, and log from estimate
 
 ### Prompts

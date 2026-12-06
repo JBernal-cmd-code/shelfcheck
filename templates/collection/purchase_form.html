@@ -28,6 +28,7 @@
             {{ field }}
             {% for error in field.errors %}<p class="text-sm font-medium text-error">{{ error }}</p>{% endfor %}
             {% if field.help_text and not field.errors %}<p class="text-xs text-base-content/70">{{ field.help_text }}</p>{% endif %}
+          {% if field.name == "figure" and not object %}<p class="text-xs text-base-content/70">Not in the list? <a href="{% url 'catalog:suggestion_create' %}" class="link link-primary" data-suggest-link>Suggest a figure</a>.</p>{% endif %}
           </fieldset>
         {% endif %}
       {% endfor %}

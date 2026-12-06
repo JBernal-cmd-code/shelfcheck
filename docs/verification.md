@@ -281,3 +281,58 @@ Run with the seeded data (`seed_demo`), logged in as the demo collector (`demo`)
 | 11 | Another collector opens my collection item URL | Pass | 404. |
 
 Phase 6 confirmed in the browser on 2026-12-05.
+
+## Phase 6b: Suggest a figure (2026-12-05)
+
+Run with the seeded data (`seed_demo`), logged in as the demo collector (`demo`), with the admin in
+a second window.
+
+### Checks
+
+| # | Check | Result | What I saw |
+|---|---|---|---|
+| 1 | Series and Manufacturer fields on the suggest form | **Fail → fixed** | See "UI fix: series and manufacturer dropdowns" below. |
+| 2 | Recheck: the dropdowns | Pass | Series and Manufacturer are regular dropdowns that match Type. Picking "Other" shows the new-name box, picking an existing name hides it, and "Other" with nothing typed shows the error. |
+| 3 | Suggest a figure with a new series | Pass | I suggested Momo POP UP PARADE with a new Dandadan series. It showed as Pending with the success message. |
+| 4 | A pending suggestion stays hidden | Pass | It stayed out of the catalog search and the collection and purchase figure lists. Both forms have the "Suggest a figure" link. |
+| 5 | A figure already in the catalog | Pass | Suggesting Frieren 1/7 Scale Figure in its series said it's already in the catalog. |
+| 6 | Suggesting the same figure twice | Pass | Sending Momo again said it was already suggested. |
+| 7 | The admin fixes and approves a suggestion | Pass | I fixed the name and approved it. It showed up in the catalog under the new Dandadan series with a working Compare costs page, and My suggestions showed Approved with the catalog link. |
+| 8 | Rejecting suggestions | Pass | Rejecting Himmel and a typo suggestion showed them as Rejected, with read-only fields in the admin. |
+| 9 | Approving reviewed suggestions again | Pass | An error for each one and no duplicate figure. |
+| 10 | JavaScript off | Pass | Both new-name boxes show with their note. Picking a series and also typing a name gives the "Leave this blank" error. |
+| 11 | Another collector's view | Pass | Another user sees no suggestions. |
+
+### UI fix: series and manufacturer dropdowns
+
+**What I saw.** The Series and Manufacturer boxes used the browser's built-in suggestion list
+(`<datalist>`). It floated off to the left instead of lining up under the box, and its plain gray
+style didn't match the rest of the app.
+
+**What we changed.**
+- Each is now a regular dropdown like Type, listing the existing series or manufacturers that
+  aren't archived, with "Other (type a new one)" at the bottom.
+- Picking "Other" shows a text box for the new name under the dropdown. Picking an existing name
+  hides it again and disables it, so a name typed before switching back isn't sent.
+- Without JavaScript the text box is always shown, with a note to leave it blank when picking from
+  the list. Picking a name and also typing one is an error, and a typed name with nothing picked is
+  accepted.
+- The form turns the pair back into the suggestion's series and manufacturer names, so the approve
+  logic didn't change: existing names are reused (ignoring case) and new ones are created on
+  approval.
+- Tests: the dropdown options and order (archived names left out, "Other" last), the no-JavaScript
+  markup, and every combination of picked and typed names.
+
+### Known limitation: near-duplicate names
+
+The duplicate check on submit only catches the same name, ignoring case and extra spaces. A typo
+like "Frieren 1/7 Scale Figur" (missing the final "e") got through as a new suggestion. The admin
+review catches it, since the admin sees every suggestion before it reaches the catalog, so I'm
+leaving it as is.
+
+### Test data note
+
+While testing earlier phases I had archived the Frieren and Summer Wars series. I unarchived both in
+the admin during this check, so the dev database matches the seeded data again.
+
+Phase 6b confirmed in the browser on 2026-12-05.

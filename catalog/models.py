@@ -1,8 +1,9 @@
 from decimal import Decimal
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
-from django.db import models
+from django.db import models, transaction
 from django.urls import reverse
 from django.utils import timezone
 
@@ -205,3 +206,135 @@ class ImportRate(models.Model):
     def fraction(self):
         """The rate as a fraction for the cost math (12.5 → 0.125)."""
         return percent_to_fraction(self.rate_percent)
+
+
+class FigureSuggestion(models.Model):
+    """A figure a collector asked to add. It isn't a Figure, so it can't appear anywhere in the
+    catalog, compare, reports, purchases, or the collection until the admin approves it and
+    approve() creates the real figure. Series, manufacturer, and characters are typed names,
+    matched to existing entries (ignoring case) on approval."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        APPROVED = "approved", "Approved"
+        REJECTED = "rejected", "Rejected"
+
+    suggested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="figure_suggestions"
+    )
+    name = models.CharField(max_length=200)
+    series_name = models.CharField("series", max_length=200)
+    manufacturer_name = models.CharField("manufacturer", max_length=200)
+    characters = models.CharField(
+        max_length=500, blank=True, help_text="Separate names with commas."
+    )
+    figure_type = models.CharField(max_length=20, choices=Figure.FigureType.choices)
+    release_date = models.DateField()
+    photo = models.ImageField(upload_to="suggestions/", blank=True)
+    status = models.CharField(
+        max_length=10, choices=Status.choices, default=Status.PENDING, editable=False
+    )
+    figure = models.OneToOneField(
+        Figure,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        editable=False,
+        related_name="suggestion",
+        help_text="The catalog figure created when this suggestion was approved.",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+
+    def __str__(self):
+        return f"{self.name} ({self.series_name})"
+
+    @property
+    def character_names(self):
+        """The typed character names: trimmed, blanks dropped, repeats (ignoring case) removed."""
+        names = {}
+        for name in self.characters.split(","):
+            name = tidy(name)
+            if name:
+                names.setdefault(name.casefold(), name)
+        return list(names.values())
+
+    def matching_figure(self):
+        """A catalog figure with this name in this series (ignoring case), if there is one."""
+        return Figure.objects.filter(
+            name__iexact=tidy(self.name), series__name__iexact=tidy(self.series_name)
+        ).first()
+
+    def clean(self):
+        """Catch a figure that's already in the catalog, or that this collector already
+        suggested and is still waiting on, before it reaches the admin."""
+        super().clean()
+        if self.status != self.Status.PENDING or not (self.name and self.series_name):
+            return
+        figure = self.matching_figure()
+        if figure is not None:
+            raise ValidationError(
+                {"name": f"“{figure.name}” is already in the catalog under {figure.series}."}
+            )
+        waiting = FigureSuggestion.objects.filter(
+            suggested_by_id=self.suggested_by_id,
+            status=self.Status.PENDING,
+            name__iexact=tidy(self.name),
+            series_name__iexact=tidy(self.series_name),
+        ).exclude(pk=self.pk)
+        if self.suggested_by_id and waiting.exists():
+            raise ValidationError(
+                {"name": "You already suggested this figure. It's waiting for the admin."}
+            )
+
+    def approve(self):
+        """Create the catalog figure. Series, manufacturer, and characters reuse an existing
+        entry with the same name (ignoring case, archived ones included, since names are
+        unique) or are created. Only a pending suggestion can be approved."""
+        self.require_pending("approved")
+        if self.matching_figure() is not None:
+            raise ValidationError(f"“{self}” is already in the catalog.")
+        with transaction.atomic():
+            figure = Figure(
+                name=tidy(self.name),
+                series=named(Series, self.series_name),
+                manufacturer=named(Manufacturer, self.manufacturer_name),
+                figure_type=self.figure_type,
+                release_date=self.release_date,
+                photo=self.photo.name,
+            )
+            figure.full_clean()
+            figure.save()
+            figure.characters.set([named(Character, name) for name in self.character_names])
+            self.status = self.Status.APPROVED
+            self.figure = figure
+            self.save(update_fields=["status", "figure"])
+        return figure
+
+    def reject(self):
+        """Only a pending suggestion can be rejected. An approved one's figure may already be
+        in collectors' records, so it's archived instead (BR14)."""
+        self.require_pending("rejected")
+        self.status = self.Status.REJECTED
+        self.save(update_fields=["status"])
+
+    def require_pending(self, action):
+        if self.status != self.Status.PENDING:
+            raise ValidationError(
+                f"“{self}” is already {self.get_status_display().lower()}. Only pending "
+                f"suggestions can be {action}."
+            )
+
+
+def tidy(name):
+    """Trim a typed name and collapse repeated spaces."""
+    return " ".join(name.split())
+
+
+def named(model, name):
+    """The Series, Manufacturer, or Character with this name (ignoring case and extra spaces),
+    created if there isn't one."""
+    name = tidy(name)
+    return model.objects.filter(name__iexact=name).first() or model.objects.create(name=name)

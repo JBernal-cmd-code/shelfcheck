@@ -21,6 +21,7 @@ Durable decisions that apply across all phases:
   | `/purchases/`, `/purchases/new/`, `/purchases/<pk>/`, `/purchases/<pk>/edit/`, `/purchases/<pk>/delete/` | `collection:purchase_*` | 5 |
   | `/purchases/<pk>/status/`, `/purchases/<pk>/cancel/` (POST only) | `collection:purchase_advance`, `collection:purchase_cancel` | 5 |
   | `/collection/`, `/collection/new/`, `/collection/<pk>/`, `/collection/<pk>/edit/`, `/collection/<pk>/delete/` | `collection:item_*` | 6 |
+  | `/suggestions/`, `/suggestions/new/` | `catalog:suggestion_list`, `catalog:suggestion_create` | 6b |
   | `/media/…` | uploaded photos, served only when `DEBUG` is on | 1 |
 
 - **Models** (from the PRD's data model tables):
@@ -240,6 +241,41 @@ Extend `seed_demo` with a store that has enough over-estimate purchases to trigg
 - Edit and remove an item.
 - On the compare page, pick the seeded "bad" store and see the fee warning alert. Pick a different store and confirm it disappears.
 - Click "Log purchase from this estimate" and confirm the form is prefilled. Log out and confirm the button is gone.
+
+---
+
+## Phase 6b: Suggest a figure
+
+**User stories**: none in the original PRD. Added after the Phase 6 browser check (see the PRD Scope Changes table).
+
+### What to build
+
+Logged-in collectors can suggest a figure that isn't in the catalog: name, series, manufacturer, characters (comma-separated), type, release date, and an optional photo. Series and manufacturer are dropdowns of the existing non-archived names with an "Other (type a new one)" option at the bottom. Picking it shows a text box for the new name (hidden again for an existing name). Without JavaScript the text box is always shown with a note to leave it blank when picking from the list. A suggestion is a separate `FigureSuggestion` model in `catalog`, not a `Figure`, so a pending one can't appear in the catalog, search, compare, price reports, purchases, or the collection.
+
+The admin reviews suggestions in the Django admin with a status filter (Pending / Approved / Rejected). They can fix typos while one is pending, then use "Approve selected" or "Reject selected". `approve()` creates the catalog figure, reusing existing series, manufacturers, and characters by name (ignoring case) and creating missing ones, and carries the photo over. Both model methods work only on pending suggestions, and approving a figure that's already in the catalog fails with an error. Reviewed suggestions are read-only, and the admin adds figures directly under Figures, not as suggestions.
+
+Collectors see their own suggestions and their status at "My suggestions". Approved ones link to the new figure. Submitting catches a figure that's already in the catalog, or one the same collector already suggested and is still waiting on. "Suggest a figure" links are on the catalog page (for logged-in users), in an empty search's empty state (with the name prefilled), and under the figure picker on the purchase and collection forms.
+
+Extend `seed_demo` with one pending and one rejected suggestion for the demo collector.
+
+### Acceptance criteria
+
+- [ ] Approving creates the figure, reuses existing entries by name ignoring case, creates missing ones, and carries the photo over (TDD).
+- [ ] Only pending suggestions can be approved or rejected, and approving never creates a duplicate figure (TDD).
+- [ ] A pending or rejected suggestion appears nowhere in the catalog, search, or the purchase and collection figure choices. An approved one appears in all of them and can be compared.
+- [ ] The admin can filter by pending. The approve and reject actions report each suggestion they skip.
+- [ ] Access tests: visitors are redirected to login for both suggestion pages. Another collector never sees my suggestions. Non-staff users can't run the admin actions.
+- [ ] A file that isn't an image is rejected.
+- [ ] `seed_demo` run twice stays idempotent.
+- [ ] Tests, `ruff check` and `ruff format --check` all pass.
+
+**Browser checks**
+- Search the catalog for a figure that isn't there and use the "Suggest" link. Confirm the name is filled in.
+- Pick "Other (type a new one)" for the series and confirm a text box appears under it, and disappears when you pick an existing series. With JavaScript off, confirm the box is always shown with its note.
+- Submit a suggestion with a photo. Confirm it shows as Pending under My suggestions and doesn't appear in the catalog or the collection form.
+- In the admin, filter to Pending, fix a typo, and approve it. Confirm it joins the catalog and can be compared, and My suggestions shows Approved with a link.
+- Reject another suggestion and confirm it shows as Rejected.
+- Log in as another user and confirm My suggestions doesn't show the first user's suggestions.
 
 ---
 

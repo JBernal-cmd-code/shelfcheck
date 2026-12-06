@@ -16,7 +16,15 @@ from django.core.files import File
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
-from catalog.models import Character, Figure, ImportRate, Manufacturer, Series, Store
+from catalog.models import (
+    Character,
+    Figure,
+    FigureSuggestion,
+    ImportRate,
+    Manufacturer,
+    Series,
+    Store,
+)
 from collection.models import CollectionItem, Purchase
 from pricing.models import ExchangeRate, PriceReport
 
@@ -315,6 +323,31 @@ DIRECT_ITEMS = [
 ]
 
 
+# Figure suggestions from the demo collector (demo values): one waiting for the admin and one
+# the admin rejected. An approved one isn't seeded, since approving adds a catalog figure.
+# (name, series, manufacturer, characters, type, release date, rejected?)
+SUGGESTIONS = [
+    (
+        "Himmel 1/7 Scale Figure",
+        "Frieren: Beyond Journey's End",
+        "Kotobukiya",
+        "Himmel",
+        Figure.FigureType.SCALE,
+        date(2027, 3, 31),
+        False,
+    ),
+    (
+        "Frieren Nendroid",  # a typo the admin rejected
+        "Frieren: Beyond Journey's End",
+        "Good Smile Company",
+        "Frieren",
+        Figure.FigureType.SCALE,
+        date(2026, 6, 30),
+        True,
+    ),
+]
+
+
 class Command(BaseCommand):
     help = "Load demo data. Safe to run more than once."
 
@@ -329,6 +362,7 @@ class Command(BaseCommand):
         self.seed_price_reports()
         self.seed_purchases()
         self.seed_collection_items()
+        self.seed_suggestions()
         self.stdout.write(self.style.SUCCESS("Demo data is loaded."))
         self.stdout.write(f"Demo collector: {DEMO_COLLECTOR[0]} / {DEMO_COLLECTOR[1]}")
 
@@ -456,3 +490,22 @@ class Command(BaseCommand):
                 defaults={"date_added": added, "notes": notes},
             )
             item.full_clean()
+
+    def seed_suggestions(self):
+        """Natural key: collector + name + series. A new suggestion is saved as pending, and the
+        rejected one goes through reject(). An existing one is left alone."""
+        for name, series, maker, characters, figure_type, released, rejected in SUGGESTIONS:
+            key = {"suggested_by": self.collector, "name": name, "series_name": series}
+            if FigureSuggestion.objects.filter(**key).exists():
+                continue
+            suggestion = FigureSuggestion(
+                **key,
+                manufacturer_name=maker,
+                characters=characters,
+                figure_type=figure_type,
+                release_date=released,
+            )
+            suggestion.full_clean()
+            suggestion.save()
+            if rejected:
+                suggestion.reject()
