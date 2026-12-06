@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% load money %}
+
+{% block title %}{{ item.figure.name }} · My Collection · ShelfCheck{% endblock %}
+
+{% block content %}
+<a href="{% url 'collection:item_list' %}" class="btn btn-ghost btn-sm mb-4">« Back to My Collection</a>
+
+<div class="grid gap-8 md:grid-cols-[18rem_1fr]">
+  <div class="space-y-3">
+    {% include "collection/_item_photo.html" with item=item size="h-72" %}
+    <a href="{{ item.figure.get_absolute_url }}" class="btn btn-ghost btn-sm w-full">View figure</a>
+  </div>
+
+  <div class="space-y-5">
+    <div>
+      <p class="text-sm text-base-content/70">{{ item.figure.series }}</p>
+      <h1 class="text-3xl font-bold">{{ item.figure.name }}</h1>
+      <p class="mt-1 text-base-content/80">In your collection since {{ item.date_added|date:"M j, Y" }}.</p>
+    </div>
+
+    <div class="rounded-box bg-base-100 p-4 shadow-sm">
+      <h2 class="mb-2 font-semibold">Where it came from</h2>
+      {% if item.purchase %}
+        <p class="text-base-content/80" data-linked-purchase>
+          Delivered from your order at {{ item.purchase.store }} on {{ item.purchase.order_date|date:"M j, Y" }}.
+          <a href="{{ item.purchase.get_absolute_url }}" class="link link-primary">View the purchase</a>
+        </p>
+      {% else %}
+        <p class="text-base-content/80">Added directly. There's no ShelfCheck order for this figure.</p>
+      {% endif %}
+    </div>
+
+    {% if item.notes %}
+      <div class="rounded-box bg-base-100 p-4 shadow-sm">
+        <h2 class="mb-2 font-semibold">Notes</h2>
+        <p class="whitespace-pre-line text-base-content/80">{{ item.notes }}</p>
+      </div>
+    {% endif %}
+
+    <div class="flex gap-2">
+      <a href="{% url 'collection:item_update' item.pk %}" class="btn btn-outline btn-sm">Edit</a>
+      <a href="{% url 'collection:item_delete' item.pk %}" class="btn btn-ghost btn-sm text-error">Remove</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

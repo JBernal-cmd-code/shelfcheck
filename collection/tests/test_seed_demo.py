@@ -10,6 +10,7 @@ from catalog.models import Character, Figure, ImportRate, Manufacturer, Series, 
 from catalog.views import FigureListView
 from collection.management.commands import seed_demo
 from collection.models import CollectionItem, Purchase
+from collection.services import store_has_fee_warning
 from pricing.models import ExchangeRate, PriceReport
 
 SEEDED_MODELS = [
@@ -153,9 +154,30 @@ def test_seed_demo_purchases_cover_every_status_and_delivered_ones_are_collected
     assert statuses == set(Purchase.Status.values)
     delivered = Purchase.objects.filter(status=Purchase.Status.DELIVERED)
     assert CollectionItem.objects.filter(purchase__in=delivered).count() == delivered.count()
-    assert CollectionItem.objects.count() == delivered.count()
+    assert CollectionItem.objects.filter(purchase__isnull=False).count() == delivered.count()
     assert any(p.is_over_estimate for p in Purchase.objects.all())
     japan = Purchase.objects.filter(store__region=Store.Region.JAPAN)
     assert all(p.locked_exchange_rate and p.locked_import_rate for p in japan)
     us = Purchase.objects.filter(store__region=Store.Region.US)
     assert all(p.locked_exchange_rate is None for p in us)
+
+
+@pytest.mark.django_db
+def test_seed_demo_flags_exactly_one_store_with_the_fee_warning():
+    call_command("seed_demo")
+    call_command("seed_demo")
+
+    flagged = [store.name for store in Store.objects.all() if store_has_fee_warning(store)]
+    assert flagged == [seed_demo.FEE_WARNING_STORE]
+
+
+@pytest.mark.django_db
+def test_seed_demo_adds_a_figure_directly_to_the_collection():
+    call_command("seed_demo")
+    call_command("seed_demo")
+
+    direct = CollectionItem.objects.filter(purchase__isnull=True)
+    username = seed_demo.DEMO_COLLECTOR[0]
+    assert [(i.figure.name, i.user.username) for i in direct] == [
+        (name, username) for name, _, _ in seed_demo.DIRECT_ITEMS
+    ]

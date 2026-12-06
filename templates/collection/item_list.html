@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}My Collection · ShelfCheck{% endblock %}
+
+{% block content %}
+<div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+  <div>
+    <h1 class="text-3xl font-bold">My Collection</h1>
+    <p class="text-sm text-base-content/70">The figures you own. Only you can see them.</p>
+  </div>
+  <a href="{% url 'collection:item_create' %}" class="btn btn-primary">Add a figure you own</a>
+</div>
+
+{% if items %}
+  <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+    {% for item in items %}
+      <a href="{{ item.get_absolute_url }}" data-item="{{ item.pk }}"
+         class="card bg-base-100 shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-primary">
+        <figure class="px-4 pt-4">
+          {% include "collection/_item_photo.html" with item=item size="h-48" %}
+        </figure>
+        <div class="card-body gap-1 p-4">
+          <h2 class="card-title text-base leading-snug">{{ item.figure.name }}</h2>
+          <p class="text-sm text-base-content/70">{{ item.figure.series }}</p>
+          <div class="mt-2 flex flex-wrap items-center gap-2 text-xs text-base-content/70">
+            <span>Added {{ item.date_added|date:"M j, Y" }}</span>
+            {% if item.purchase %}<span class="badge badge-success badge-sm">From an order</span>{% endif %}
+          </div>
+        </div>
+      </a>
+    {% endfor %}
+  </div>
+
+  {% if is_paginated %}
+    <div class="join mt-6 flex justify-center">
+      {% if page_obj.has_previous %}<a class="btn join-item" href="?page={{ page_obj.previous_page_number }}">«</a>{% endif %}
+      <span class="btn join-item pointer-events-none">Page {{ page_obj.number }} of {{ paginator.num_pages }}</span>
+      {% if page_obj.has_next %}<a class="btn join-item" href="?page={{ page_obj.next_page_number }}">»</a>{% endif %}
+    </div>
+  {% endif %}
+{% else %}
+  <div class="rounded-box bg-base-100 p-10 text-center shadow-sm">
+    <p class="text-lg font-semibold">Your collection is empty</p>
+    <p class="mt-1 text-base-content/70">Delivered orders show up here on their own. You can also add figures you already own.</p>
+    <a href="{% url 'collection:item_create' %}" class="btn btn-primary mt-4">Add your first figure</a>
+  </div>
+{% endif %}
+{% endblock %}

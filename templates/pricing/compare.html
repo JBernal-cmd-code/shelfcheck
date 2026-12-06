@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load money %}
+{% load money collection_tags %}
 
 {% block title %}Compare costs · {{ figure.name }} · ShelfCheck{% endblock %}
 
@@ -43,6 +43,13 @@
 {% if current.is_stale %}
   <div role="alert" class="alert alert-warning mb-6" data-alert="stale-rate">
     <span>Using last saved rate. Live rate unavailable.</span>
+  </div>
+{% endif %}
+
+{% store_fee_warning store as fee_warning %}
+{% if fee_warning %}
+  <div role="alert" class="alert alert-warning mb-6" data-alert="fee-warning">
+    <span>Heads up: recent orders from {{ store.name }} often cost more than estimated. Expect extra charges.</span>
   </div>
 {% endif %}
 
@@ -98,6 +105,10 @@
           <dt class="border-t border-base-300 pt-1 font-bold">Total</dt>
           <dd class="border-t border-base-300 pt-1 text-right font-bold">{{ result.total|usd }}</dd>
         </dl>
+        {% if user.is_authenticated %}
+          <a href="{% url 'collection:purchase_create' %}?figure={{ figure.pk }}&amp;store={{ store.pk }}&amp;yen_price={{ form.cleaned_data.yen_price }}&amp;estimated_cost={{ result.total }}"
+             class="btn btn-primary btn-sm mt-3 self-start" data-log-purchase>Log purchase from this estimate</a>
+        {% endif %}
       {% else %}
         <p class="text-base-content/80">Enter a yen price and pick a store to see the full cost from Japan.</p>
       {% endif %}

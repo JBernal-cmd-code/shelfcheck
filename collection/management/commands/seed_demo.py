@@ -17,7 +17,7 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 
 from catalog.models import Character, Figure, ImportRate, Manufacturer, Series, Store
-from collection.models import Purchase
+from collection.models import CollectionItem, Purchase
 from pricing.models import ExchangeRate, PriceReport
 
 JAPAN_DEFAULT_SHIPPING_YEN = Decimal(6000)  # research §3: EMS for a ~1.25 kg boxed figure
@@ -268,6 +268,50 @@ PURCHASES = [
         None,
         [_S.CANCELLED],
     ),
+    # Phase 6 (demo): three Suruga-ya orders that each came in more than 10% over the estimate,
+    # so Suruga-ya gets the store fee warning on the compare page (BR13).
+    (
+        "POP UP PARADE Marisa Kirisame",
+        "Suruga-ya",
+        date(2026, 8, 4),
+        False,
+        4200,
+        "64.00",
+        "79.00",
+        [_S.SHIPPED, _S.IN_CUSTOMS, _S.DELIVERED],
+    ),
+    (
+        "Marisa Kirisame Luminasta",
+        "Suruga-ya",
+        date(2026, 8, 20),
+        False,
+        2800,
+        "56.00",
+        "68.50",
+        [_S.SHIPPED, _S.IN_CUSTOMS, _S.DELIVERED],
+    ),
+    (
+        "Stark Prize Figure",
+        "Suruga-ya",
+        date(2026, 9, 3),
+        False,
+        3100,
+        "58.00",
+        "70.25",
+        [_S.SHIPPED, _S.DELIVERED],
+    ),
+]
+
+FEE_WARNING_STORE = "Suruga-ya"
+
+# Figures the demo collector owned before ShelfCheck, added with no purchase (demo).
+# (figure, date added, notes)
+DIRECT_ITEMS = [
+    (
+        "Frieren Glasscape",
+        date(2025, 7, 5),
+        "Bought at a convention before I started using ShelfCheck.",
+    ),
 ]
 
 
@@ -284,6 +328,7 @@ class Command(BaseCommand):
         self.seed_collector()
         self.seed_price_reports()
         self.seed_purchases()
+        self.seed_collection_items()
         self.stdout.write(self.style.SUCCESS("Demo data is loaded."))
         self.stdout.write(f"Demo collector: {DEMO_COLLECTOR[0]} / {DEMO_COLLECTOR[1]}")
 
@@ -399,3 +444,15 @@ class Command(BaseCommand):
                     purchase.cancel()
                 else:
                     purchase.advance_to(status)
+
+    def seed_collection_items(self):
+        """Natural key: collector + figure, with no purchase. Delivered orders add their own
+        items through advance_to(), so only directly added figures are seeded here."""
+        for figure_name, added, notes in DIRECT_ITEMS:
+            item, _ = CollectionItem.objects.update_or_create(
+                user=self.collector,
+                figure=Figure.objects.get(name=figure_name),
+                purchase=None,
+                defaults={"date_added": added, "notes": notes},
+            )
+            item.full_clean()

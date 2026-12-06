@@ -38,7 +38,8 @@
           {% endif %}
         </div>
       {% elif purchase.status == 'delivered' %}
-        <p class="text-base-content/80">Delivered. This figure is in your collection.</p>
+        <p class="text-base-content/80">Delivered. This figure is in your collection.
+          {% if purchase.collection_item %}<a href="{{ purchase.collection_item.get_absolute_url }}" class="link link-primary">View it</a>{% endif %}</p>
       {% else %}
         <p class="text-base-content/80">This order was cancelled.</p>
       {% endif %}

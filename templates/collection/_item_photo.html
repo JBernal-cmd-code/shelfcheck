@@ -1,0 +1,11 @@
+{% comment %}
+A collection item's photo: the collector's own photo first, then the figure's photo, then the
+placeholder. Usage: include with item=… size="h-48"
+{% endcomment %}
+{% if item.photo %}
+  <div class="photo-panel flex w-full items-center justify-center {{ size|default:'h-48' }}" data-own-photo>
+    <img src="{{ item.photo.url }}" alt="Your {{ item.figure.name }}" class="h-full w-full object-contain">
+  </div>
+{% else %}
+  {% include "catalog/_figure_photo.html" with figure=item.figure size=size %}
+{% endif %}

@@ -28,6 +28,58 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-05 — Phase 6: Collection, store fee warning, and log from estimate
+
+### Prompts
+1. `/implement @prd/shelfcheck.md @plans/shelfcheck.md implement phase 6. Show me the TDD candidates to approve first, then go through RED and GREEN without stopping unless something unexpected happens.`
+2. Approved, both candidates and the template tag approach. It keeps my one way import rule in the Python code and keeps the fee warning logic in collection where the PRD puts it.
+
+   Also make sure the normal tests cover:
+   1. The Log purchase from this estimate button is hidden for visitors and when there's no exchange rate.
+   2. If someone changes the prefill URL by hand, like a store that doesn't exist or a US store, the form handles it without crashing.
+   3. Collection items: I can add a figure directly with no purchase, a file that isn't an image is rejected, and another collector gets a 404 on my item for detail, edit, and delete.
+   4. Deleting a figure used by a collection item is blocked.
+   5. The compare page shows only the store's warning, never any details from other collectors' purchases.
+   6. seed_demo run twice stays the same.
+3. While testing I noticed a gap: if a collector's figure isn't in the catalog, they can't compare it, report a price, or add it to their collection, because only the admin can add figures.
+
+   Add a "Suggest a figure" feature:
+   1. Logged in collectors can submit a figure with the name, series, type, manufacturer, release date, characters, and an optional photo.
+   2. Suggested figures are saved as pending and stay hidden from the catalog, search, compare, price reports, purchases, and the collection form until the admin approves them.
+   3. The admin can approve or reject suggestions with an admin action, and can filter by pending.
+   4. Collectors can see their own pending suggestions and their status.
+   5. Add a "Suggest a figure" link where it makes sense, like the catalog page when a search finds nothing and the add to collection form.
+   6. Write tests for the pending rule, the approval, and that other collectors can't see someone else's pending suggestions.
+   7. Add a row to the PRD's Scope Changes table explaining why.
+
+   Also add it to plans/shelfcheck.md as a small extra phase between 6 and 7 so the plan matches what I built. Read CLAUDE.md, prd/shelfcheck.md, and plans/shelfcheck.md first. Show me the TDD candidates to approve first, then go through RED and GREEN without stopping unless something unexpected happens.
+4. Yes, approve B, both candidates, and committing Phase 6 first. B is better because a pending suggestion can't leak into any page if it isn't a real figure yet, and the admin can fix typos before approving.
+
+   Phase 6 passed in the browser. My Collection shows the delivered items with the From an order badge and Frieren Glasscape added directly. An item from an order links to its purchase and its figure picker is greyed out on edit. Adding a figure I own with my own photo shows the photo on the card, and a fake image file shows an error. Editing notes and removing an item both show success messages. On the compare page, picking Suruga-ya shows the fee warning without a reload, and switching to Doorzo hides it. Log purchase from this estimate opens the form with the figure, store, yen price, and estimated cost filled in. Changing store to 999999 in the URL loads the form with no store selected and no error. Logged out, the breakdown shows but the button is gone. With no exchange rate, the no-rate message shows and the button is hidden. Another user gets a 404 on my collection item URL.
+
+   Add the Phase 6 section to docs/verification.md, write the PROMPTS.md log for Phase 6, and commit and push it with the message "Phase 6: Collection, store fee warning, and log from estimate". Then start the suggest a figure feature.
+
+### Summary
+- **Outcome:** Built Phase 6.
+  - **Store fee warning (BR13):** `has_fee_warning()` in `collection/services.py` is a pure function over (order date, estimated, actual) triples. It skips purchases with no actual cost, keeps the 10 newest by order date, and flags at 3 or more over estimate (BR12). `store_has_fee_warning(store)` feeds it every collector's purchases for that store and returns only the flag.
+  - **Compare page:** the fee warning reaches it through a `collection_tags` template tag (`{% store_fee_warning store as fee_warning %}`), so no `pricing` Python file imports `collection`. The warning shows as an alert in the HTMX partial and still shows when there's no exchange rate. The compare view now passes the chosen store on even without a rate.
+  - **Log purchase from this estimate:** a button under the Japan breakdown, shown only to logged-in users and only when there's a breakdown (so it's hidden with no rate). It links to the purchase form with the figure, store, yen price, and estimated cost.
+  - **Prefill:** `PurchaseForm.prefill()` checks each query value with its form field and the model's validators, and drops anything invalid (a missing or archived store, junk or zero prices). It also drops the yen price for a US store. The form stays unbound, so no errors show.
+  - **Collection pages:** list (card grid), add, view, edit, and remove at `/collection/…`, all looked up through the collector's own items so anyone else gets a 404. The photo falls back from the collector's own photo to the figure's photo to the placeholder. An item from a delivered order links to its purchase and can't change its figure. Archived figures aren't offered. "My Collection" is in the navbar, and a delivered purchase links to its item.
+  - **Seed:** three delivered Suruga-ya orders that came in more than 10% over the estimate, so Suruga-ya is the one flagged store, and Frieren Glasscape added directly to the collection.
+  - **TDD:** two behaviors went RED then GREEN: the fee warning rule, and the purchase form prefilled from the estimate.
+  - **Tests:** 362 tests pass, Ruff is clean, and there are no missing migrations. New tests cover the BR13 edge cases, prefill with hand-edited URLs, the collection pages and their access rules, the compare page button and warning, and a `test_import_rule.py` that fails if `catalog` or `pricing` code imports a downstream app.
+- **Deviations:**
+  - The plan said the compare page shows the fee warning, but the compare page is in `pricing`, which can't import `collection`. Claude raised this before starting and recommended a template tag over moving the logic into `pricing`. I approved it.
+  - I approved both TDD candidates and added six normal test areas to cover.
+  - Claude added the import-rule test without being asked.
+  - Prompt 3 asked for a new "Suggest a figure" feature after my browser testing. It isn't part of Phase 6. Claude proposed storing suggestions as a separate `FigureSuggestion` model instead of a pending flag on `Figure`, and I chose that. The feature gets its own log entry when it's done.
+- **Sideways:**
+  - A prefill test caught a real gap: the form field's `clean()` doesn't run the model's validators, so a hand-typed `yen_price=0` was prefilled. `prefill()` now runs the model validators too.
+  - Two checks in the "only the flag" test matched things they shouldn't: the footer's "figure collectors" text and the navbar's "My Purchases" link. They were narrowed to the username in tags and links to a specific purchase. What the test checks didn't change.
+  - One shell edit dropped the backslash in a regex (`d+` instead of `\d+`), which made that check too weak. Claude caught it in the output and fixed it with a direct edit.
+  - A Python edit script failed at first because `python` isn't on PATH. It was rerun with `uv run python`.
+
 ## 2026-12-05 — Phase 5: Purchases and order status
 
 ### Prompts

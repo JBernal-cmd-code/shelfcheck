@@ -74,8 +74,10 @@ def compare(request, pk):
     import_rate = ImportRate.current()
 
     result = store = shipping_yen = None
-    if form.is_valid() and current.rate is not None and import_rate is not None:
+    if form.is_valid():
+        # The chosen store is passed on even without a rate, so its fee warning still shows.
         store = form.cleaned_data["store"]
+    if store is not None and current.rate is not None and import_rate is not None:
         override = form.cleaned_data["shipping_yen"]
         shipping_yen = store.default_shipping_yen if override is None else override
         result = services.landed_cost(

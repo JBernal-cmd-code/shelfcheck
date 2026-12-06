@@ -7,8 +7,8 @@ from django.urls import reverse_lazy
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 
-from .forms import PurchaseForm
-from .models import Purchase
+from .forms import CollectionItemForm, PurchaseForm
+from .models import CollectionItem, Purchase
 
 
 def own_purchases(user):
@@ -40,6 +40,12 @@ class PurchaseCreateView(LoginRequiredMixin, CreateView):
         kwargs = super().get_form_kwargs()
         kwargs["instance"] = Purchase(user=self.request.user)
         return kwargs
+
+    def get_form(self, form_class=None):
+        form = super().get_form(form_class)
+        if self.request.method == "GET":
+            form.prefill(self.request.GET)
+        return form
 
     def form_valid(self, form):
         messages.success(self.request, "Your purchase was logged.")
@@ -101,3 +107,63 @@ def purchase_cancel(request, pk):
         return "The order was cancelled."
 
     return change_status(request, pk, cancel)
+
+
+# --- Collection -------------------------------------------------------------------------------
+
+
+def own_items(user):
+    """Collectors only ever reach their own collection items; anyone else's is a 404."""
+    return CollectionItem.objects.filter(user=user).select_related(
+        "figure__series", "purchase__store"
+    )
+
+
+class OwnItemMixin(LoginRequiredMixin):
+    def get_queryset(self):
+        return own_items(self.request.user)
+
+
+class ItemListView(OwnItemMixin, ListView):
+    template_name = "collection/item_list.html"
+    context_object_name = "items"
+    paginate_by = 24
+
+
+class ItemDetailView(OwnItemMixin, DetailView):
+    template_name = "collection/item_detail.html"
+    context_object_name = "item"
+
+
+class ItemCreateView(LoginRequiredMixin, CreateView):
+    """Add a figure the collector already owns, with no purchase (BR10)."""
+
+    form_class = CollectionItemForm
+    template_name = "collection/item_form.html"
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["instance"] = CollectionItem(user=self.request.user)
+        return kwargs
+
+    def form_valid(self, form):
+        messages.success(self.request, "The figure was added to your collection.")
+        return super().form_valid(form)
+
+
+class ItemUpdateView(OwnItemMixin, UpdateView):
+    form_class = CollectionItemForm
+    template_name = "collection/item_form.html"
+
+    def form_valid(self, form):
+        messages.success(self.request, "Your collection item was updated.")
+        return super().form_valid(form)
+
+
+class ItemDeleteView(OwnItemMixin, DeleteView):
+    template_name = "collection/item_confirm_delete.html"
+    success_url = reverse_lazy("collection:item_list")
+
+    def form_valid(self, form):
+        messages.success(self.request, "The figure was removed from your collection.")
+        return super().form_valid(form)

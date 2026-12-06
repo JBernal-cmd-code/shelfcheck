@@ -259,3 +259,25 @@ even though the yen price was already entered and the store's fees and the rates
 - PRD: a new Scope Changes row.
 
 Phase 5 confirmed in the browser on 2026-12-05, including the rechecks of both fixes (checks 13–15).
+
+## Phase 6: Collection, store fee warning, and log from estimate (2026-12-05)
+
+Run with the seeded data (`seed_demo`), logged in as the demo collector (`demo`).
+
+### Checks
+
+| # | Check | Result | What I saw |
+|---|---|---|---|
+| 1 | "My Collection" shows the seeded items | Pass | The delivered items show with the "From an order" badge, and Frieren Glasscape shows as added directly. |
+| 2 | An item from an order | Pass | It links to its purchase, and its figure picker is greyed out on the edit page. |
+| 3 | Add a figure I already own with my own photo | Pass | My photo shows on the card. |
+| 4 | Upload a file that isn't an image | Pass | A fake image file shows an error. |
+| 5 | Edit and remove an item | Pass | Editing the notes and removing an item both show success messages. |
+| 6 | Fee warning on the compare page | Pass | Picking Suruga-ya shows the fee warning without a reload, and switching to Doorzo hides it. |
+| 7 | "Log purchase from this estimate" | Pass | The purchase form opens with the figure, store, yen price, and estimated cost filled in. |
+| 8 | A hand-edited prefill URL | Pass | Changing `store` to 999999 loads the form with no store selected and no error. |
+| 9 | Logged out on the compare page | Pass | The breakdown shows, but the button is gone. |
+| 10 | No exchange rate | Pass | The no-rate message shows and the button is hidden. |
+| 11 | Another collector opens my collection item URL | Pass | 404. |
+
+Phase 6 confirmed in the browser on 2026-12-05.

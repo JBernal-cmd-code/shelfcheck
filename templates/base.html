@@ -23,6 +23,8 @@
         {% if user.is_authenticated %}
           <li><a href="{% url 'collection:purchase_list' %}" class="{% if current|slice:':9' == 'purchase_' %}menu-active{% endif %}"
                  {% if current|slice:':9' == 'purchase_' %}aria-current="page"{% endif %}>My Purchases</a></li>
+          <li><a href="{% url 'collection:item_list' %}" class="{% if current|slice:':5' == 'item_' %}menu-active{% endif %}"
+                 {% if current|slice:':5' == 'item_' %}aria-current="page"{% endif %}>My Collection</a></li>
           <li><span class="pointer-events-none font-semibold">{{ user.username }}</span></li>
           <li>
             <form method="post" action="{% url 'logout' %}" class="p-0">
