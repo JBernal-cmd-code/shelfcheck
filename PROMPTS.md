@@ -28,6 +28,16 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-05 — Verified README setup from a fresh clone
+
+### Prompts
+1. I tested the README from a fresh clone in a separate folder. I followed every setup step exactly as written: uv sync, copying .env.example and adding a new secret key, migrate, the Tailwind build, createsuperuser, seed_demo, fetch_rate, and runserver. The site loaded with the dark theme and the test photos, the demo login worked, and the compare page showed a breakdown. All 443 tests passed in the fresh clone too. Record this in the Phase 7 section of docs/verification.md, write the PROMPTS.md log, and after it's saved, commit and push with the message "Verified README setup from a fresh clone".
+
+### Summary
+- **Outcome:** The fresh-clone check of the README passed. In the Phase 7 table of `docs/verification.md`, check 4 changed from "Next" to "Pass", with what I did and saw. This covers the Phase 7 acceptance criterion that a fresh clone set up by following only the README reaches a working, seeded app.
+- **Deviations:** None.
+- **Sideways:** Nothing. No code changed.
+
 ## 2026-12-05 — Phase 7: README, final access check, and polish
 
 ### Prompts

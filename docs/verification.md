@@ -346,7 +346,7 @@ Phase 6b confirmed in the browser on 2026-12-05.
 | 1 | Open a made-up URL with `DJANGO_DEBUG=False` | Pass | The friendly 404 page shows inside the normal layout, with the navbar and a "Back to the catalog" button. |
 | 2 | Read the README | Pass | It covers what ShelfCheck is, PowerShell setup, tests and Ruff, the demo account, the walkthrough, the graded artifact table, the seed photo note, and the known limitations. |
 | 3 | README clone step | **Fixed** | It said `<repo-url>`. Now it uses the real repo, `https://github.com/JBernal-cmd-code/shelfcheck.git`. |
-| 4 | Follow the README from a fresh clone | Next | I'll run this next, in a new folder. |
+| 4 | Follow the README from a fresh clone | Pass | In a separate folder I followed every step exactly as written: `uv sync`, copied `.env.example` to `.env` with a new secret key, `migrate`, the Tailwind build, `createsuperuser`, `seed_demo`, `fetch_rate`, and `runserver`. The site loaded with the dark theme and the test photos, the demo login worked, and the compare page showed a breakdown. All 443 tests passed in the fresh clone too. |
 
 ### Access rules table
 
